@@ -674,21 +674,17 @@ impl Model {
             self.w16(s + 2, 0);
             self.w16(s + 4, 0);
         }
-        for i in 0..128usize {
+        for (i, row) in self.bin_summ.iter_mut().enumerate().take(128) {
             for (k, &esc) in INIT_BIN_ESC.iter().enumerate() {
                 let val = BIN_SCALE - esc / (i as u32 + 2);
-                let mut j = k;
-                while j < 64 {
-                    self.bin_summ[i][j] = val;
-                    j += 8;
+                for cell in row.iter_mut().skip(k).step_by(8) {
+                    *cell = val;
                 }
             }
         }
-        for i in 0..25usize {
-            for k in 0..16usize {
-                let shift = PERIOD_BITS - 4;
-                self.see[i][k] = See { summ: ((5 * i as u32 + 10) << shift) & 0xFFFF, shift, count: 4 };
-            }
+        for (i, row) in self.see.iter_mut().enumerate().take(25) {
+            let shift = PERIOD_BITS - 4;
+            row.fill(See { summ: ((5 * i as u32 + 10) << shift) & 0xFFFF, shift, count: 4 });
         }
     }
 
