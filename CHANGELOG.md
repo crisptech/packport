@@ -2,6 +2,10 @@
 
 Newest first. Each entry is dated by when it landed.
 
+## Unreleased
+
+- **Fixed:** `packport --list` stopped with a `UnicodeEncodeError` traceback when a member name had characters the console's code page can't show (for example a Chinese-named file on a legacy Windows code page). Names and paths are now written as UTF-8, so listing and the extract/pack summaries finish normally.
+
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
 - **An explicit `max_size=None` now means no limit**: `open(src, max_size=None)`, `extract(src, dest, max_size=None)` and `--max-size none` also lift the cap on unpacking an NSIS, RPM or pkg payload ahead into a temporary file (200 times the archive's size, at least 64 MB; a legitimate 1 MB payload from a 1.2 KB RPM needed it lifted). Without an argument nothing changes: `open()` keeps the 200x cap, `extract()` keeps `"free"`, and the 778-byte NSIS bomb is still refused after 64 MB.
