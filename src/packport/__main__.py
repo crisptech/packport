@@ -15,6 +15,22 @@ from ._accel import mismatch
 _UNITS = {"": 1, "K": 1 << 10, "M": 1 << 20, "G": 1 << 30, "T": 1 << 40}
 
 
+def _print_line(text: str, stream=None) -> None:
+    """Print a line that may hold a name the console's code page can't show:
+    write it as UTF-8 to the stream's buffer, so listing never stops with
+    UnicodeEncodeError on a legacy Windows code page."""
+    stream = sys.stdout if stream is None else stream
+    buffer = getattr(stream, "buffer", None)
+    if buffer is None:
+        print(text, file=stream)
+    else:
+        # Flush the text layer first: anything print() buffered (argparse
+        # help, say) must reach a pipe before this line, not after it.
+        stream.flush()
+        buffer.write(text.encode("utf-8", "replace") + b"\n")
+        buffer.flush()
+
+
 def size_arg(text: str) -> int | str | None:
     """--max-size's value: bytes, or with K, M, G or T after it (1024s); "none" for no limit, "free"
     for the drive's free space less a margin (the default)."""
@@ -58,24 +74,24 @@ def main(argv: list[str] | None = None) -> int:
             with open_archive(args.list) as archive:
                 for m in archive.members:
                     kind = "dir " if m.is_dir else "link" if m.link is not None else "file" if m.is_file else "other"
-                    print(f"{kind} {m.size:>14,}  {m.name}{' (encrypted)' if m.encrypted else ''}")
-                print(f"{len(archive.members):,} entries ({archive.fmt})")
+                    _print_line(f"{kind} {m.size:>14,}  {m.name}{' (encrypted)' if m.encrypted else ''}")
+                _print_line(f"{len(archive.members):,} entries ({archive.fmt})")
             return 0
         if args.extract:
             src, dest = args.extract
             skipped: list[str] = []
             written = extract(src, dest, max_size=args.max_size, on_skip=skipped.append)
-            print(f"{dest}: {len(written):,} files and folders in {time.perf_counter() - start:.2f}s"
+            _print_line(f"{dest}: {len(written):,} files and folders in {time.perf_counter() - start:.2f}s"
                   + (f", {len(skipped):,} left out" if skipped else ""))
             return 0
         if len(args.paths) < 2:
             ap.error("give at least one file or folder and the archive to write (or --list, --extract)")
         *sources, out = args.paths
         pack(out, sources)
-        print(f"{out}: {os.path.getsize(out):,} bytes in {time.perf_counter() - start:.2f}s")
+        _print_line(f"{out}: {os.path.getsize(out):,} bytes in {time.perf_counter() - start:.2f}s")
         return 0
     except (PackportError, OSError) as e:
-        print(f"packport: {e}", file=sys.stderr)
+        _print_line(f"packport: {e}", sys.stderr)
         return 1
 
 
