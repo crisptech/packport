@@ -30,6 +30,7 @@ or from a terminal:
 packport --list setup.exe
 packport --extract disk.vhdx out
 packport --extract backup.7z out --max-size 20G   # by default: the drive's free space less 1 GB
+packport --list old.zip --encoding cp932          # a ZIP from a Japanese Windows; also with --extract
 packport pages/ comic.cbr
 packport report.pdf notes.txt bundle.cpio
 ```

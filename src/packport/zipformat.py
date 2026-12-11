@@ -7,7 +7,9 @@ Written from PKWARE's APPNOTE.TXT. The central directory is found from the end-o
 directory record (and its ZIP64 versions); when data was put in front of the archive after it
 was made (a self-extractor, say), every offset is out by the same amount, found from where the
 directory really starts. Names are UTF-8 when the archive says so or when they are valid UTF-8,
-otherwise in the DOS code page (cp437), as zipfile reads them. Encrypted members (ZipCrypto,
+otherwise in the DOS code page (cp437), as zipfile reads them, or in the code page the caller
+names (a ZIP from a Japanese or Russian Windows has Shift-JIS or cp866 names and no UTF-8 flag).
+Encrypted members (ZipCrypto,
 WinZip AES, PKWARE strong encryption) raise EncryptedError when read; an encrypted file list
 can't be read at all. Every member's CRC-32 and size are checked as it's read.
 """
@@ -86,9 +88,11 @@ def _zip64_end(source, at64: int, end_at: int) -> tuple[int, int, int] | None:
     return None
 
 
-def _name(raw: bytes, utf8: bool) -> str:
+def _name(raw: bytes, utf8: bool, encoding: str | None = None) -> str:
     if utf8:
         return raw.decode("utf-8", "replace")
+    if encoding:
+        return raw.decode(encoding, "replace")
     try:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -129,8 +133,11 @@ def _mtime(extras: dict[int, bytes], dos: int) -> float:
 
 @reader("zip", _sniff)
 class ZipArchive(Archive):
-    def __init__(self, source):
+    ACCEPTS_ENCODING = True
+
+    def __init__(self, source, encoding: str | None = None):
         super().__init__(source)
+        self.encoding = encoding
         found = _directory(source)
         try:
             entries = self._central(*found) if found else None
@@ -171,7 +178,7 @@ class ZipArchive(Archive):
         return items
 
     def _item(self, raw, extras, host, flags, method, dos, crc, csize, usize, eattr, local) -> Item:
-        name = _name(raw, bool(flags & 0x800))
+        name = _name(raw, bool(flags & 0x800), self.encoding)
         up = extras.get(0x7075)
         if up and len(up) > 5 and up[0] == 1 and struct.unpack_from("<I", up, 1)[0] == zlib.crc32(raw):
             name = up[5:].decode("utf-8", "replace")
