@@ -4,6 +4,7 @@ Newest first. Each entry is dated by when it landed.
 
 ## Unreleased
 
+- **squashfs images compressed with LZO are read:** an image from `mksquashfs -comp lzo`, common on older routers and embedded firmware, was refused by name. LZO1X is now decoded in Python (`packport/lzo.py`, written from the stream format as the Linux kernel documents it), within the same block-size limits as the other compressors; a damaged block is a `PackportError`.
 - **A RAR keeps a file's Unix permissions:** `write_rar` wrote every entry as coming from Windows, so a script with mode `0o755` read back as `0o644`. An entry whose mode Windows can't name (an executable, a group or other permission, any folder mode but `0o755`) is written with the Unix host, whose attributes are `st_mode`, and reads back as it was; a plain `0o644` or read-only `0o444` file and a `0o755` folder keep the header they had. `read_rar` names a nested entry of such an archive with `/`, as `open()` does. Contributed by [@dongheun89](https://github.com/dongheun89) in [#15](https://github.com/crisptech/packport/pull/15).
 - **ZIP member names in a legacy code page:** `open()` and `extract()` take `encoding=` and `packport -l`/`-x` take `--encoding cp932|gbk|cp866|...`, so a ZIP written on a Japanese, Chinese or Russian Windows lists and extracts the names it really has; without it the names still read as cp437, as before. Contributed by [@dongheun89](https://github.com/dongheun89) in [#13](https://github.com/crisptech/packport/pull/13).
 

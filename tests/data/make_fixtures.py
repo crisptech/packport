@@ -10,7 +10,8 @@ ISO images with El Torito boot images come from libarchive's ISO writer (Windows
 UDF images (revisions 1.02 to 2.50, and a bridge disc with ISO 9660 and Joliet too) from
 Windows' own IMAPI2 (make_udf.ps1). Disc images are kept compressed with packport's .Z (they're
 mostly zeros). squashfs images (gzip, xz, zstd; LZ4 too, which 7-Zip doesn't read, compressed by
-the lz4 module, the reference library) come from the test-only writer in squashfs_writer.py.
+the lz4 module, the reference library; and LZO, compressed by the writer's own small compressor)
+come from the test-only writer in squashfs_writer.py.
 
 Needs 7-Zip (C:/Program Files/7-Zip/7z.exe) and tar.exe. Run it from the packport folder:
     python tests/data/make_fixtures.py
@@ -29,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from lzss_writer import arj_archive, lzh_archive
 from ppmd8_writer import encode, zip_one
 from shrink_writer import shrink
-from squashfs_writer import GZIP, LZ4, XZ, ZSTD
+from squashfs_writer import GZIP, LZ4, LZO, XZ, ZSTD
 from squashfs_writer import write as squashfs
 
 import packport
@@ -144,9 +145,10 @@ def main() -> None:
                     "sub/holes.bin": b"start" + bytes(20000) + b"end" * 2000, "sub/empty dir": None, "tiny.txt": b"x",
                     **{f"many/file_{k:03d}.txt": f"file {k}".encode() * k for k in range(300)}}
         sq_want = {k: v for k, v in sq_files.items() if v is not None}
-        for comp, name in ((GZIP, "gzip.sqfs"), (XZ, "xz.sqfs"), (ZSTD, "zstd.sqfs"), (LZ4, "lz4.sqfs")):
+        for comp, name in ((GZIP, "gzip.sqfs"), (XZ, "xz.sqfs"), (ZSTD, "zstd.sqfs"), (LZ4, "lz4.sqfs"),
+                           (LZO, "lzo.sqfs")):
             (OUT / name).write_bytes(squashfs(sq_files, comp))
-            if comp != LZ4:
+            if comp not in (LZ4, LZO):  # lzo.sqfs is checked with unsquashfs and liblzo instead (test_lzo.py)
                 out = Path(tmp) / name
                 subprocess.run([SEVEN, "x", "-y", f"-o{out}", str(OUT / name)], check=True, capture_output=True)
                 got = {p.relative_to(out).as_posix(): p.read_bytes() for p in out.rglob("*") if p.is_file()}
