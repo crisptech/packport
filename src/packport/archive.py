@@ -9,6 +9,7 @@ Every format is a reader class with ``members`` and ``_files()``, registered in 
 from __future__ import annotations
 
 import builtins
+import codecs
 import contextlib
 import errno
 import io
@@ -154,6 +155,7 @@ class Archive:
     """An open archive. Use it as a context manager, or call close()."""
 
     fmt = ""
+    ACCEPTS_ENCODING = False  # whether open(encoding=...) means something for this format
 
     def __init__(self, source: Source):
         self.source = source
@@ -465,9 +467,14 @@ def detect(src) -> str | None:
         source.close()
 
 
-def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default = entries.DEFAULT) -> Archive:
+def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default = entries.DEFAULT,
+         encoding: str | None = None) -> Archive:
     """Open an archive: a path, a list of volume paths (read as one, in order), bytes, or a
     seekable binary file. The format comes from the content unless ``fmt`` says.
+
+    ``encoding`` names the code page of a ZIP's member names that carry no UTF-8 flag: a ZIP
+    written on a Japanese, Chinese or Russian Windows has names in cp932, GBK or cp866, and
+    without this they read as cp437. Other formats name their members in UTF-8.
 
     Some formats are unpacked into a temporary file as they open (an RPM's payload, a solid
     NSIS installer, a .pkg's Payload) so their members can be read in any order. That stops at
@@ -475,6 +482,11 @@ def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default
     more than that from so little is a bomb, made to fill the disk. ``max_size=None`` says there
     is no limit."""
     _load_readers()
+    if encoding is not None:
+        try:
+            codecs.lookup(encoding)
+        except LookupError:
+            raise PackportError(f"packport doesn't know the text encoding {encoding!r}") from None
     if isinstance(src, (str, os.PathLike)) and fmt is None and not str(src).lower().endswith((".rar", ".r00")):
         volumes = split_volumes(Path(src))
         if volumes:
@@ -485,7 +497,11 @@ def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default
         head = source.read_at(0, 1 << 16)
         for name, sniff, cls in _READERS:
             if (fmt is None and sniff(head, source)) or name == fmt:
-                return cls(source)
+                if encoding is None:
+                    return cls(source)
+                if not cls.ACCEPTS_ENCODING:
+                    raise PackportError(f"{name} names its members in UTF-8; --encoding is for ZIP archives")
+                return cls(source, encoding=encoding)
     except DAMAGED as e:
         source.close()
         raise PackportError(f"The archive is damaged ({type(e).__name__}: {e})") from None
@@ -551,7 +567,7 @@ def _bad_name(e: OSError) -> bool:
 
 def extract(src, dest: str | os.PathLike, *, fmt: str | None = None, max_size: int | None | str = FREE,
             max_files: int | None = 1_000_000, on_skip: Callable[[str], None] | None = None,
-            on_rename: Callable[[str, Path], None] | None = None) -> list[Path]:
+            on_rename: Callable[[str, Path], None] | None = None, encoding: str | None = None) -> list[Path]:
     """Unpack any archive packport reads into ``dest``, with ``extract_cpio``'s rules: nothing
     lands outside ``dest`` (leading slashes dropped; names that climb out or start with a drive
     skipped, and so are links and devices), Windows-safe names (``a:b`` becomes ``a_b``, ``CON``
@@ -576,7 +592,7 @@ def extract(src, dest: str | os.PathLike, *, fmt: str | None = None, max_size: i
         max_size, spool = free_space(dest), entries.DEFAULT
     elif isinstance(max_size, str):
         raise ValueError(f"max_size must be a number of bytes, None or {FREE!r}")
-    with open(src, fmt, max_size=spool) as archive:
+    with open(src, fmt, max_size=spool, encoding=encoding) as archive:
         if max_files is not None and len(archive.members) > max_files:
             raise PackportError(f"The archive has more than {max_files:,} members")
         declared = sum(m.size for m in archive.members if m.is_file)

@@ -2,6 +2,10 @@
 
 Newest first. Each entry is dated by when it landed.
 
+## Unreleased
+
+- **ZIP member names in a legacy code page:** `open()` and `extract()` take `encoding=` and `packport -l`/`-x` take `--encoding cp932|gbk|cp866|...`, so a ZIP written on a Japanese, Chinese or Russian Windows lists and extracts the names it really has; without it the names still read as cp437, as before.
+
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
 - **An explicit `max_size=None` now means no limit**: `open(src, max_size=None)`, `extract(src, dest, max_size=None)` and `--max-size none` also lift the cap on unpacking an NSIS, RPM or pkg payload ahead into a temporary file (200 times the archive's size, at least 64 MB; a legitimate 1 MB payload from a 1.2 KB RPM needed it lifted). Without an argument nothing changes: `open()` keeps the 200x cap, `extract()` keeps `"free"`, and the 778-byte NSIS bomb is still refused after 64 MB.
