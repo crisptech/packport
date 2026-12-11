@@ -5,6 +5,7 @@ Newest first. Each entry is dated by when it landed.
 ## Unreleased
 
 - **Read `.Z` and `.tar.Z`:** `open()`, `extract()`, `packport -l` and `packport -x` now read Unix compress, including the `.tar.Z` and `.taz` that packport itself writes: a plain `.Z` lists as one file named after it without the `.Z`, and a `.tar.Z` through the tar archive inside it. The stream is unpacked once into a temporary file, a megabyte or so at a time, within the same `max_size` limit as other formats that unpack ahead. The tar is recognised by its header checksum, so a pre-POSIX (v7) one reads too, a hard link reads as the file it names, and a tar that is cut short or has a bad header is refused.
+- **ZIP member names in a legacy code page:** `open()` and `extract()` take `encoding=` and `packport -l`/`-x` take `--encoding cp932|gbk|cp866|...`, so a ZIP written on a Japanese, Chinese or Russian Windows lists and extracts the names it really has; without it the names still read as cp437, as before.
 
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
