@@ -71,3 +71,45 @@ def test_a_file_collected_from_disk_keeps_its_mode(tmp_path):
     src.chmod(0o750)
     packport.write_rar(tmp_path / "t.rar", [src])
     assert mode_of(tmp_path / "t.rar", "script.sh") & 0o7777 == 0o750
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o444, 0o700, 0o1777])
+def test_a_folder_mode_other_than_0o755_is_kept(tmp_path, mode):
+    """A folder's Windows attributes can only say "a folder", which reads back as 0o755."""
+    entries = [packport.Entry("d", None, True, mode=mode, mtime=1_600_000_000)]
+    packport.write_rar(tmp_path / "t.rar", entries)
+    assert mode_of(tmp_path / "t.rar", "d") & 0o7777 == mode
+    assert stat.S_ISDIR(mode_of(tmp_path / "t.rar", "d"))
+    assert [m.mode & 0o7777 for m in packport.read_rar(tmp_path / "t.rar")] == [mode]
+
+
+def test_a_default_folder_stays_on_the_windows_host(tmp_path):
+    """0o755 is what a Windows-hosted folder always read back as: its header stays as it was."""
+    packport.write_rar(tmp_path / "t.rar", [packport.Entry("d", is_dir=True, mtime=1_600_000_000)])
+    plain = (tmp_path / "t.rar").read_bytes()
+    packport.write_rar(tmp_path / "u.rar", [packport.Entry("d", is_dir=True, mode=0o755, mtime=1_600_000_000)])
+    assert (tmp_path / "u.rar").read_bytes() == plain
+    assert mode_of(tmp_path / "t.rar", "d") & 0o7777 == 0o755
+
+
+def test_read_rar_names_a_nested_unix_entry_with_slashes(tmp_path):
+    """The writer stores backslash separators for every host, and read_rar turned them back only for
+    DOS, OS/2 and Windows: bin/tool with mode 0o755 came out with a backslash in its name."""
+    names = ["bin/tool", "bin/deep/dir", "doc/a.txt"]
+    entries = [
+        packport.Entry("bin/tool", b"T", mode=0o755, mtime=1_600_000_000),
+        packport.Entry("bin/deep/dir", is_dir=True, mode=0o750, mtime=1_600_000_000),
+        packport.Entry("doc/a.txt", b"x", mode=0o644, mtime=1_600_000_000),
+    ]
+    packport.write_rar(tmp_path / "t.rar", entries)
+    assert [m.name for m in packport.read_rar(tmp_path / "t.rar")] == names
+    with packport.open(tmp_path / "t.rar") as archive:
+        assert [m.name for m in archive.members] == names
+
+
+def test_the_header_builder_still_defaults_to_the_windows_host():
+    """RarWriter._header is called by position in tests/test_rar.py: the host is a trailing keyword."""
+    from packport.rar import HOST_UNIX, HOST_WIN32, RarWriter
+    args = (b"a.txt", False, 0x20, 0, 1, 0, False)
+    assert RarWriter._header(*args) == RarWriter._header(*args, host=HOST_WIN32)
+    assert RarWriter._header(*args) != RarWriter._header(*args, host=HOST_UNIX)

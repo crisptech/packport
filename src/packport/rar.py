@@ -228,7 +228,8 @@ class RarWriter:
         attr = ATTR_DIRECTORY if e.is_dir else ATTR_ARCHIVE
         host = HOST_WIN32
         mode = e.mode & 0o7777
-        if mode not in WINDOWS_MODES and not (e.is_dir and mode == 0o755):
+        # a folder's Windows attributes only say "a folder", which reads back as 0o755
+        if mode != 0o755 if e.is_dir else mode not in WINDOWS_MODES:
             # a mode Windows can't name (an executable, say): keep it, in the Unix host's way
             host = HOST_UNIX
             attr = mode | (stat.S_IFDIR if e.is_dir else stat.S_IFREG)
@@ -236,32 +237,32 @@ class RarWriter:
             attr |= ATTR_READONLY
         ftime = dos_time(e.mtime)
         if e.is_dir:
-            self._f.write(self._header(name, unicode, host, attr, ftime, 0, 0, True))
+            self._f.write(self._header(name, unicode, attr, ftime, 0, 0, True, host))
             return
         f = self._f
         with e.open() as src:
             size = len(e.source) if isinstance(e.source, bytes) else os.fstat(src.fileno()).st_size
             if isinstance(e.source, bytes):
-                f.write(self._header(name, unicode, host, attr, ftime, size, zlib.crc32(e.source), False))
+                f.write(self._header(name, unicode, attr, ftime, size, zlib.crc32(e.source), False, host))
                 f.write(e.source)
             elif f.seekable():
                 start = f.tell()
-                f.write(self._header(name, unicode, host, attr, ftime, size, 0, False))
+                f.write(self._header(name, unicode, attr, ftime, size, 0, False, host))
                 crc = copy(src, f, size, e.name)
                 end = f.tell()
                 f.seek(start)
-                f.write(self._header(name, unicode, host, attr, ftime, size, crc, False))
+                f.write(self._header(name, unicode, attr, ftime, size, crc, False, host))
                 f.seek(end)
             else:
                 crc = copy(src, _Discard(), size, e.name)
                 src.seek(0)
-                f.write(self._header(name, unicode, host, attr, ftime, size, crc, False))
+                f.write(self._header(name, unicode, attr, ftime, size, crc, False, host))
                 if copy(src, f, size, e.name) != crc:
                     raise PackportError(f"{e.name} changed while it was being archived")
 
     @staticmethod
-    def _header(name: bytes, unicode: bool, host: int, attr: int, ftime: int, size: int, crc: int,
-                is_dir: bool) -> bytes:
+    def _header(name: bytes, unicode: bool, attr: int, ftime: int, size: int, crc: int, is_dir: bool,
+                host: int = HOST_WIN32) -> bytes:
         flags = LONG_BLOCK
         if is_dir:
             flags |= FHD_DIRECTORY
@@ -365,8 +366,7 @@ def _read_file(data: bytes, pos: int, flags: int, hsize: int, out: list[Member])
     if off + nsize > len(body):
         raise PackportError("Damaged RAR file header")
     name = decode_name(body[off:off + nsize], bool(flags & FHD_UNICODE))
-    if host in (0, 1, 2):  # DOS, OS/2, Windows use backslashes
-        name = name.replace("\\", "/")
+    name = name.replace("\\", "/")  # RAR stores backslashes as separators, whatever the system
     if flags & FHD_PASSWORD:
         raise PackportError(f"{name} is encrypted")
     if flags & FHD_SPLIT:

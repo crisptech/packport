@@ -4,7 +4,7 @@ Newest first. Each entry is dated by when it landed.
 
 ## Unreleased
 
-- **A RAR keeps a file's Unix permissions:** `write_rar` wrote every entry as coming from Windows, so a script with mode `0o755` read back as `0o644`. An entry whose mode Windows can't name (an executable, a group or other permission, an unusual folder mode) is written with the Unix host, whose attributes are `st_mode`, and reads back as it was; a plain `0o644` or read-only `0o444` file keeps the header it had.
+- **A RAR keeps a file's Unix permissions:** `write_rar` wrote every entry as coming from Windows, so a script with mode `0o755` read back as `0o644`. An entry whose mode Windows can't name (an executable, a group or other permission, any folder mode but `0o755`) is written with the Unix host, whose attributes are `st_mode`, and reads back as it was; a plain `0o644` or read-only `0o444` file and a `0o755` folder keep the header they had. `read_rar` names a nested entry of such an archive with `/`, as `open()` does.
 
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
