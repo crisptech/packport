@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import io
 import os
+import stat
 import struct
 import time
 import zlib
@@ -64,8 +65,11 @@ LONG_BLOCK = 0x8000          # a 32-bit ADD_SIZE (here PACK_SIZE) follows; data 
 
 AHEAD = 16 << 20  # files this small, in a non-solid archive, are decoded ahead in threads
 METHOD_STORE = 0x30
-HOST_WIN32 = 2
+HOST_WIN32, HOST_UNIX = 2, 3
 ATTR_READONLY, ATTR_DIRECTORY, ATTR_ARCHIVE = 0x01, 0x10, 0x20
+# Modes a Windows host's attribute byte says exactly (a plain file, and the read-only bit); anything
+# else (an executable, a group or other permission) needs the Unix host, whose ATTR is st_mode
+WINDOWS_MODES = (0o644, 0o444)
 
 DOS_TIME_TOP = 4354819200  # 2108-01-01 UTC: anything later is stored as the last DOS time
 
@@ -222,35 +226,42 @@ class RarWriter:
             raise PackportError(f"{e.name[:40]}...: the name is too long for a RAR header")
         self._names.add(e.name)
         attr = ATTR_DIRECTORY if e.is_dir else ATTR_ARCHIVE
-        if not e.mode & 0o200:
+        host = HOST_WIN32
+        mode = e.mode & 0o7777
+        if mode not in WINDOWS_MODES and not (e.is_dir and mode == 0o755):
+            # a mode Windows can't name (an executable, say): keep it, in the Unix host's way
+            host = HOST_UNIX
+            attr = mode | (stat.S_IFDIR if e.is_dir else stat.S_IFREG)
+        elif not mode & 0o200:
             attr |= ATTR_READONLY
         ftime = dos_time(e.mtime)
         if e.is_dir:
-            self._f.write(self._header(name, unicode, attr, ftime, 0, 0, True))
+            self._f.write(self._header(name, unicode, host, attr, ftime, 0, 0, True))
             return
         f = self._f
         with e.open() as src:
             size = len(e.source) if isinstance(e.source, bytes) else os.fstat(src.fileno()).st_size
             if isinstance(e.source, bytes):
-                f.write(self._header(name, unicode, attr, ftime, size, zlib.crc32(e.source), False))
+                f.write(self._header(name, unicode, host, attr, ftime, size, zlib.crc32(e.source), False))
                 f.write(e.source)
             elif f.seekable():
                 start = f.tell()
-                f.write(self._header(name, unicode, attr, ftime, size, 0, False))
+                f.write(self._header(name, unicode, host, attr, ftime, size, 0, False))
                 crc = copy(src, f, size, e.name)
                 end = f.tell()
                 f.seek(start)
-                f.write(self._header(name, unicode, attr, ftime, size, crc, False))
+                f.write(self._header(name, unicode, host, attr, ftime, size, crc, False))
                 f.seek(end)
             else:
                 crc = copy(src, _Discard(), size, e.name)
                 src.seek(0)
-                f.write(self._header(name, unicode, attr, ftime, size, crc, False))
+                f.write(self._header(name, unicode, host, attr, ftime, size, crc, False))
                 if copy(src, f, size, e.name) != crc:
                     raise PackportError(f"{e.name} changed while it was being archived")
 
     @staticmethod
-    def _header(name: bytes, unicode: bool, attr: int, ftime: int, size: int, crc: int, is_dir: bool) -> bytes:
+    def _header(name: bytes, unicode: bool, host: int, attr: int, ftime: int, size: int, crc: int,
+                is_dir: bool) -> bytes:
         flags = LONG_BLOCK
         if is_dir:
             flags |= FHD_DIRECTORY
@@ -259,7 +270,7 @@ class RarWriter:
         large = size > 0xFFFFFFFF
         # 2.0 can extract plain stored files; large sizes and Unicode names arrived in RAR 2.9/3.0
         version = 29 if large or unicode else 20
-        body = _FILE.pack(size & 0xFFFFFFFF, size & 0xFFFFFFFF, HOST_WIN32, crc, ftime, version,
+        body = _FILE.pack(size & 0xFFFFFFFF, size & 0xFFFFFFFF, host, crc, ftime, version,
                           METHOD_STORE, len(name), attr)
         if large:
             flags |= FHD_LARGE
@@ -365,7 +376,8 @@ def _read_file(data: bytes, pos: int, flags: int, hsize: int, out: list[Member])
     if start + pack > len(data):
         raise PackportError(f"{name}: the archive is cut short")
     if is_dir:
-        out.append(Member(name, b"", True, from_dos_time(ftime), 0o40755))
+        mode = attr if host not in (0, 1, 2) and attr else 0o40755
+        out.append(Member(name, b"", True, from_dos_time(ftime), mode))
         return pack
     if method != METHOD_STORE:
         raise PackportError(f"{name} is compressed; packport only reads stored RAR entries")

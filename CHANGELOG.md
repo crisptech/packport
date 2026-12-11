@@ -2,6 +2,10 @@
 
 Newest first. Each entry is dated by when it landed.
 
+## Unreleased
+
+- **A RAR keeps a file's Unix permissions:** `write_rar` wrote every entry as coming from Windows, so a script with mode `0o755` read back as `0o644`. An entry whose mode Windows can't name (an executable, a group or other permission, an unusual folder mode) is written with the Unix host, whose attributes are `st_mode`, and reads back as it was; a plain `0o644` or read-only `0o444` file keeps the header it had.
+
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
 - **An explicit `max_size=None` now means no limit**: `open(src, max_size=None)`, `extract(src, dest, max_size=None)` and `--max-size none` also lift the cap on unpacking an NSIS, RPM or pkg payload ahead into a temporary file (200 times the archive's size, at least 64 MB; a legitimate 1 MB payload from a 1.2 KB RPM needed it lifted). Without an argument nothing changes: `open()` keeps the 200x cap, `extract()` keeps `"free"`, and the 778-byte NSIS bomb is still refused after 64 MB.
