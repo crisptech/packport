@@ -83,24 +83,49 @@ def test_an_unknown_code_page_is_refused_by_name(tmp_path):
         packport.open(src, encoding="nonesuch")
 
 
-def test_an_encoding_on_a_format_that_names_its_members_in_utf8_is_refused(tmp_path):
+@pytest.mark.parametrize("codec", ["rot13", "rot_13", "hex", "base64", "zlib", "bz2", "uu", "quopri", "idna"])
+def test_a_codec_that_is_not_a_text_encoding_is_refused_by_name(tmp_path, codec):
+    """codecs.lookup finds these, but their decode raises a LookupError of its own ("'rot13' is not
+    a text encoding"), and idna refuses the replace handler: readers raise PackportError only."""
+    src = legacy_zip(tmp_path / "old.zip", JAPANESE, "cp932")
+    with pytest.raises(packport.PackportError, match=f"doesn't know the text encoding '{codec}'"):
+        packport.open(src, encoding=codec)
+    with pytest.raises(packport.PackportError, match=f"doesn't know the text encoding '{codec}'"):
+        packport.extract(src, tmp_path / "out", encoding=codec)
+
+
+@pytest.mark.parametrize("codec", ["cp437", "cp866", "cp932", "shift_jis", "cp949", "gbk", "big5", "utf-8", "latin-1"])
+def test_text_encodings_are_still_accepted(tmp_path, codec):
+    src = legacy_zip(tmp_path / "old.zip", "a.txt", "ascii")
+    with packport.open(src, encoding=codec) as archive:
+        assert [m.name for m in archive.members] == ["a.txt"]
+
+
+def test_an_encoding_on_another_format_is_refused(tmp_path):
     src = tmp_path / "t.cpio"
     packport.write_cpio(src, {"a.txt": b"A"})
-    with pytest.raises(packport.PackportError, match="names its members in UTF-8"):
+    with pytest.raises(packport.PackportError, match="--encoding is for ZIP archives, and this is a cpio archive"):
         packport.open(src, encoding="cp932")
 
 
 def test_the_command_line_lists_and_extracts_with_an_encoding(tmp_path):
+    # -X utf8: listing a name the console's code page can't show to a pipe stops with a
+    # UnicodeEncodeError on Windows, on main too; that is #11, and not what this test is about
     src = legacy_zip(tmp_path / "old.zip", JAPANESE, "cp932", b"hello")
     env = {**__import__("os").environ, "PYTHONPATH": str(SRC)}
-    listed = subprocess.run([sys.executable, "-m", "packport", "-l", str(src), "--encoding", "cp932"],
+    listed = subprocess.run([sys.executable, "-X", "utf8", "-m", "packport", "-l", str(src), "--encoding", "cp932"],
                             capture_output=True, env=env, check=True)
     assert JAPANESE in listed.stdout.decode("utf-8")
     dest = tmp_path / "out"
-    subprocess.run([sys.executable, "-m", "packport", "-x", str(src), str(dest), "--encoding", "cp932"],
+    subprocess.run([sys.executable, "-X", "utf8", "-m", "packport", "-x", str(src), str(dest), "--encoding", "cp932"],
                    capture_output=True, env=env, check=True)
     assert (dest / JAPANESE).read_bytes() == b"hello"
-    refused = subprocess.run([sys.executable, "-m", "packport", "-l", str(src), "--encoding", "nonesuch"],
+    refused = subprocess.run([sys.executable, "-X", "utf8", "-m", "packport", "-l", str(src), "--encoding", "nonesuch"],
                              capture_output=True, env=env, check=False)
     assert refused.returncode == 1
     assert "doesn't know the text encoding" in refused.stderr.decode("utf-8")
+    not_text = subprocess.run([sys.executable, "-X", "utf8", "-m", "packport", "-l", str(src), "--encoding", "rot13"],
+                              capture_output=True, env=env, check=False)
+    assert not_text.returncode == 1
+    assert "doesn't know the text encoding 'rot13'" in not_text.stderr.decode("utf-8")
+    assert "Traceback" not in not_text.stderr.decode("utf-8")

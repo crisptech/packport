@@ -467,6 +467,18 @@ def detect(src) -> str | None:
         source.close()
 
 
+def _names_text(encoding: str) -> bool:
+    """Whether ``encoding`` can turn a member name's bytes into text. codecs.lookup also finds
+    codecs that aren't (rot13, hex, base64, zlib, uu), whose decode raises a LookupError of its
+    own, and ones that refuse the "replace" error handler a damaged name needs (idna)."""
+    try:
+        if not getattr(codecs.lookup(encoding), "_is_text_encoding", True):
+            return False
+        return isinstance(b"a\x81\xff".decode(encoding, "replace"), str)
+    except (LookupError, ValueError, TypeError):  # UnicodeError is a ValueError
+        return False
+
+
 def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default = entries.DEFAULT,
          encoding: str | None = None) -> Archive:
     """Open an archive: a path, a list of volume paths (read as one, in order), bytes, or a
@@ -474,7 +486,7 @@ def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default
 
     ``encoding`` names the code page of a ZIP's member names that carry no UTF-8 flag: a ZIP
     written on a Japanese, Chinese or Russian Windows has names in cp932, GBK or cp866, and
-    without this they read as cp437. Other formats name their members in UTF-8.
+    without this they read as cp437. It is for ZIP archives only, and refused for any other.
 
     Some formats are unpacked into a temporary file as they open (an RPM's payload, a solid
     NSIS installer, a .pkg's Payload) so their members can be read in any order. That stops at
@@ -482,11 +494,8 @@ def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default
     more than that from so little is a bomb, made to fill the disk. ``max_size=None`` says there
     is no limit."""
     _load_readers()
-    if encoding is not None:
-        try:
-            codecs.lookup(encoding)
-        except LookupError:
-            raise PackportError(f"packport doesn't know the text encoding {encoding!r}") from None
+    if encoding is not None and not _names_text(encoding):
+        raise PackportError(f"packport doesn't know the text encoding {encoding!r}")
     if isinstance(src, (str, os.PathLike)) and fmt is None and not str(src).lower().endswith((".rar", ".r00")):
         volumes = split_volumes(Path(src))
         if volumes:
@@ -500,7 +509,7 @@ def open(src, fmt: str | None = None, *, max_size: int | None | entries._Default
                 if encoding is None:
                     return cls(source)
                 if not cls.ACCEPTS_ENCODING:
-                    raise PackportError(f"{name} names its members in UTF-8; --encoding is for ZIP archives")
+                    raise PackportError(f"--encoding is for ZIP archives, and this is a {name} archive")
                 return cls(source, encoding=encoding)
     except DAMAGED as e:
         source.close()
