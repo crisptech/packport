@@ -2,6 +2,10 @@
 
 Newest first. Each entry is dated by when it landed.
 
+## Unreleased
+
+- **Read `.Z` and `.tar.Z`:** `open()`, `extract()`, `packport -l` and `packport -x` now read Unix compress, including the `.tar.Z` and `.taz` that packport itself writes: a plain `.Z` lists as one file named after it without the `.Z`, and a `.tar.Z` through the tar archive inside it. The stream is unpacked once into a temporary file, within the same `max_size` limit as other formats that unpack ahead.
+
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
 - **An explicit `max_size=None` now means no limit**: `open(src, max_size=None)`, `extract(src, dest, max_size=None)` and `--max-size none` also lift the cap on unpacking an NSIS, RPM or pkg payload ahead into a temporary file (200 times the archive's size, at least 64 MB; a legitimate 1 MB payload from a 1.2 KB RPM needed it lifted). Without an argument nothing changes: `open()` keeps the 200x cap, `extract()` keeps `"free"`, and the 778-byte NSIS bomb is still refused after 64 MB.
