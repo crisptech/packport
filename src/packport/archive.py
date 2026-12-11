@@ -452,6 +452,7 @@ def _load_readers() -> None:
         udf,
         wim,
         xar,
+        zformat,
         zipformat,
     )
 

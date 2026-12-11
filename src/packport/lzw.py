@@ -143,6 +143,11 @@ class ZDecompressor:
     Damaged input raises ``PackportError``. ``max_size`` caps the total output (no cap by default,
     since the caller sees the output a piece at a time).
 
+    LZW can expand about 32,000 times, so what's ready from one chunk can be far more than the
+    chunk. ``decompress(chunk, max_length)`` stops soon after ``max_length`` bytes (it finishes the
+    group of eight codes it is in, at most about 512 KB more) and keeps the rest of the input;
+    ``decompress(b"", max_length)`` goes on from there, and returns nothing once it needs more.
+
     The dictionary is kept as (prefix code, byte) pairs, like the original, so it never holds more
     than 65,536 entries whatever the input. Whole strings are also kept, for speed, until they add
     up to ``CACHE_BYTES``; longer ones are rebuilt from the pairs. A hostile stream whose strings
@@ -176,7 +181,7 @@ class ZDecompressor:
         self.prev: bytes | None = None
         self.prev_code = 0
 
-    def decompress(self, data: bytes) -> bytes:
+    def decompress(self, data: bytes, max_length: int | None = None) -> bytes:
         if self.finished:
             raise PackportError("decompress() after flush()")
         self.buf += data
@@ -187,7 +192,7 @@ class ZDecompressor:
                 raise PackportError("Not a .Z (Unix compress) file")
             self._start(self.buf[2])
             del self.buf[:3]
-        return self._run(final=False)
+        return self._run(final=False, max_length=max_length)
 
     def flush(self) -> bytes:
         if self.finished:
@@ -199,11 +204,11 @@ class ZDecompressor:
             raise PackportError(".Z file is empty")
         return self._run(final=True)
 
-    def _run(self, final: bool) -> bytes:
+    def _run(self, final: bool, max_length: int | None = None) -> bytes:
         out = []
         buf, pos = self.buf, 0
         size = 0
-        while True:
+        while max_length is None or size < max_length:
             n_bits = self.n_bits
             if len(buf) - pos < n_bits and not (final and pos < len(buf)):
                 break
