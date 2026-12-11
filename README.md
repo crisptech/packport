@@ -60,7 +60,7 @@ packport is about 570 KB of Python source with no dependencies (about 175 KB zip
 | NSIS installers (`.exe`) | 2.x and 3.x, zlib, bzip2 and LZMA, solid or not, ANSI and Unicode names | 7-Zip: all 653 files of the Ghostscript 10.08 installer |
 | ISO 9660 (`.iso`) | Joliet, Rock Ridge (long names, folders moved to `rr_moved` put back), zisofs, multi-extent files, El Torito boot images (`[BOOT]/Boot-1.44M.img`), hybrid discs | 7-Zip, and libarchive for Rock Ridge and zisofs |
 | UDF | 1.02 to 2.60: physical, sparable and metadata partitions; bridge discs read through the side that lists more | 7-Zip, on images Windows' IMAPI2 writes |
-| squashfs | 4.0: gzip, xz, lzma, LZ4, Zstandard; fragments, holes | 7-Zip and the lz4 library |
+| squashfs | 4.0: gzip, xz, lzma, LZO, LZ4, Zstandard; fragments, holes | 7-Zip, the lz4 library, and for LZO liblzo, mksquashfs and unsquashfs |
 | LZH / LHA (`.lzh`, `.lha`) | header levels 0 to 3; -lh0-, -lz4-, -lh4- to -lh7-, folders; Shift_JIS and UTF-16 names | 7-Zip, on libarchive's 11 LZH test archives |
 | ARJ | methods 0 to 4 | 7-Zip |
 | deb, ar, RPM, xar and macOS `.pkg` | deb as `dpkg-deb -R` lays it out, RPM's CPIO payload, a `.pkg` with its Payload unpacked | 7-Zip and libarchive |
@@ -72,7 +72,7 @@ packport is about 570 KB of Python source with no dependencies (about 175 KB zip
 
 Encrypted data raises `packport.EncryptedError`: password-protected RAR, 7z and ZIP members (ZipCrypto, WinZip AES, PKWARE strong encryption), garbled ARJ members, EFS files on NTFS, encrypted APFS volumes and DMGs. BitLocker (To Go too), LUKS, LVM and sparse images are refused with a message that names them.
 
-**Not read:** exFAT and classic (pre-HFS+) HFS, which 7-Zip doesn't read either (a disk image's exFAT or HFS partition comes out as a raw `.img`); LZFSE and LZVN compression (DMGs made as `ULFO`, and files macOS compressed that way); WIM's LZMS (`.esd`) and split `.swm` sets; CAB's Quantum; RAR 1.5 and 2.0 compression; ZIP's Reduce and DCL Implode; LZO squashfs; UDF virtual partitions (multisession CD-R); VMDK snapshots and differencing VDIs; sparse bundles. Each gives an error that says so. lzma-compressed squashfs (a squashfs-tools extension the Linux kernel never shipped) is read through liblzma but hasn't been tested on a real image.
+**Not read:** exFAT and classic (pre-HFS+) HFS, which 7-Zip doesn't read either (a disk image's exFAT or HFS partition comes out as a raw `.img`); LZFSE and LZVN compression (DMGs made as `ULFO`, and files macOS compressed that way); WIM's LZMS (`.esd`) and split `.swm` sets; CAB's Quantum; RAR 1.5 and 2.0 compression; ZIP's Reduce and DCL Implode; UDF virtual partitions (multisession CD-R); VMDK snapshots and differencing VDIs; sparse bundles. Each gives an error that says so. lzma-compressed squashfs (a squashfs-tools extension the Linux kernel never shipped) is read through liblzma but hasn't been tested on a real image.
 
 ## What it writes
 
