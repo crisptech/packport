@@ -1,6 +1,6 @@
 """squashfs: images from the test-only writer (data/made, see make_fixtures.py: gzip, xz and zstd,
-which 7-Zip has to read back, and LZ4, compressed by the reference lz4 library, which 7-Zip
-doesn't read), go-diskfs's zstd image with 4 KB blocks (data/go-diskfs, MIT), the LZ4 decoder
+which 7-Zip has to read back, LZ4, compressed by the reference lz4 library, which 7-Zip
+doesn't read, and LZO, compressed by the writer's own small compressor), go-diskfs's zstd image with 4 KB blocks (data/go-diskfs, MIT), the LZ4 decoder
 against lz4 itself, and damaged images."""
 
 import hashlib
@@ -53,11 +53,27 @@ def test_lz4_blocks_decode_as_lz4_itself_wrote_them():
         assert lz4_block(packed, len(data) + 1) == data
 
 
-def test_lzo_is_refused_by_name():
+def test_lzo_blocks_are_decoded_in_the_made_image():
+    """lzo.sqfs holds the files of gzip.sqfs, written by the test-only LZO compressor (test_lzo.py
+    checks that one against liblzo). Its tables and most of its data blocks are compressed."""
+    from squashfs_writer import META
+
+    data = (MADE / "lzo.sqfs").read_bytes()
+    assert data[20] == 3  # the compressor: LZO
+    with packport.open(data) as a:
+        assert a.comp == 3
+        packed, _next = a._meta_block(a.inode_table)
+        assert len(packed) == META  # a full metadata block, which was stored compressed
+        assert int.from_bytes(data[a.inode_table:a.inode_table + 2], "little") < META
+        assert a.read("sub/holes.bin") == b"start" + bytes(20000) + b"end" * 2000
+
+
+def test_an_image_marked_lzo_that_isnt_is_damaged_not_a_crash():
     data = bytearray((MADE / "gzip.sqfs").read_bytes())
-    data[20] = 3  # the compressor: LZO
-    with pytest.raises(PackportError, match="LZO"):
-        packport.open(bytes(data))
+    data[20] = 3  # the compressor: LZO, over gzip data
+    with pytest.raises(PackportError), packport.open(bytes(data)) as a:
+        for _m, stream in a.files():
+            stream.read()
 
 
 def test_formats_are_told_apart():
