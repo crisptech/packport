@@ -1,7 +1,8 @@
 """ZIP, for the archives Python's zipfile can't open: members packed with Deflate64, bzip2, LZMA,
 xz, Zstandard or PPMd (var. I), ZIP64, self-extracting archives and archives with data in front,
 and damaged archives whose central directory is gone or unreadable (then the local headers are
-read in order, as 7-Zip does), and PKZIP 1's Shrink and Implode (pkzip1.py).
+read in order, as 7-Zip does), and the old methods PKZIP 1's Shrink and Implode (pkzip1.py), Reduce
+(zipreduce.py) and the PKWARE Data Compression Library's Implode (dclimplode.py).
 
 Written from PKWARE's APPNOTE.TXT. The central directory is found from the end-of-central-
 directory record (and its ZIP64 versions); when data was put in front of the archive after it
@@ -32,10 +33,10 @@ from .rar import from_dos_time
 LOCAL, CENTRAL, END, END64, LOCATOR64, DESCRIPTOR = (b"PK\x03\x04", b"PK\x01\x02", b"PK\x05\x06", b"PK\x06\x06",
                                                      b"PK\x06\x07", b"PK\x07\x08")
 END_SEARCH = 22 + 0xFFFF  # the end record and the longest archive comment
-METHODS = {0: "stored", 1: "Shrink", 6: "Implode", 8: "Deflate", 9: "Deflate64", 12: "bzip2", 14: "LZMA",
+METHODS = {0: "stored", 1: "Shrink", 2: "Reduce", 3: "Reduce", 4: "Reduce", 5: "Reduce", 6: "Implode",
+           8: "Deflate", 9: "Deflate64", 10: "PKWARE DCL Implode", 12: "bzip2", 14: "LZMA",
            93: "Zstandard", 95: "xz", 98: "PPMd"}
-NAMED = {2: "Reduce", 3: "Reduce", 4: "Reduce", 5: "Reduce", 10: "PKWARE DCL Implode",
-         16: "IBM z/OS bzip2", 18: "IBM TERSE", 19: "IBM LZ77", 96: "JPEG", 97: "WavPack"}
+NAMED = {16: "IBM z/OS bzip2", 18: "IBM TERSE", 19: "IBM LZ77", 96: "JPEG", 97: "WavPack"}
 HOST_UNIX = 3
 NTFS_EPOCH = 11644473600  # seconds from 1601 to 1970
 
@@ -363,6 +364,12 @@ def _chunks(raw: Window, method: int, flags: int, size: int, name: str) -> Itera
     elif method == 6:
         from .pkzip1 import explode_iter
         yield from explode_iter(raw, size, flags)
+    elif method in (2, 3, 4, 5):
+        from .zipreduce import unreduce_iter
+        yield from unreduce_iter(raw, size, method - 1)
+    elif method == 10:
+        from .dclimplode import implode_iter
+        yield from implode_iter(raw, size)
 
 
 def _lzma(raw: Window, flags: int, size: int, name: str):
