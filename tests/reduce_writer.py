@@ -102,7 +102,7 @@ def reduce_encode(data: bytes, factor: int) -> bytes:
             writer.put(value, 8)
         elif value in members:
             writer.put(0, 1)
-            writer.put(members.index(value), (len(members) - 1).bit_length())
+            writer.put(members.index(value), max(1, (len(members) - 1).bit_length()))
         else:
             writer.put(1, 1)
             writer.put(value, 8)

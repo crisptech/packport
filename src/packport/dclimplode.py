@@ -3,7 +3,7 @@
 Not PKZIP 1's Implode (method 6, pkzip1.py) but the older library's own format, as Ben Rudiak-Gould
 described it in comp.compression and the zlib project's `blast` reads it: two header bytes (whether
 literals are coded at all, then the dictionary size as its base-2 logarithm minus six, so 1 to 4 KB of
-window), then a stream of a bit per token, 1 for a literal and 0 for a reference. The literal, length and
+window), then a stream of a bit per token, 0 for a literal and 1 for a reference. The literal, length and
 distance codes are three trees the format fixes rather than stores, each sent as the same run-length coded
 bit lengths the ZIP Implode uses (a nibble of count minus one, a nibble of length), and a reference copies
 from its distance back with the window's extra bits below it. A length of 519 ends the stream. Bits are read

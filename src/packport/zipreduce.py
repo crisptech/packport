@@ -4,7 +4,7 @@ Two stages, as the application note has them. The bytes of the first stage are c
 sets, the bytes that came after each byte (up to 32 of them, in the order they were first seen); the sets go
 out from S(255) down to S(0), each as a 6-bit size and that many 8-bit bytes. A byte whose predecessor has
 no followers costs its 8 bits; otherwise one bit says "not one of them" (then the 8 bits) or "one of them"
-(and log2(N) bits of index). The second stage is read again as LZ77: 144 (DLE) starts a reference, a zero
+(and log2(N) bits of index, at least one). The second stage is read again as LZ77: 144 (DLE) starts a reference, a zero
 after it stands for 144 itself, and otherwise the low 8-factor bits of the next byte (plus a byte when they
 are all ones) are the length and the rest of that byte with the one after it the distance. There is no end
 marker: the member's size says when to stop. Bits are read least significant first.
@@ -31,7 +31,8 @@ def unreduce_iter(data, size: int, factor: int) -> Iterator[bytes]:
         if count > 32:
             raise PackportError("The archive is damaged (a Reduce follower set is too large)")
         followers[value] = bytes(bits.get(8) for _ in range(count))
-    widths = [(len(members) - 1).bit_length() if members else 0 for members in followers]
+    # a set of one still takes an index bit, as deark and hwzip read it (ozur_func_B: 1 bit for 1 or 2 members)
+    widths = [max(1, (len(members) - 1).bit_length()) if members else 0 for members in followers]
     last = 0  # the byte before the first one is a zero
 
     def next_byte() -> int:

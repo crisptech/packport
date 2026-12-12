@@ -80,6 +80,21 @@ def test_a_damaged_reduce_member_raises_only_packport_error(factor):
             b"".join(unreduce_iter(packed[:cut], len(SAMPLE), factor))
 
 
+def _lsb_first(fields: list[tuple[int, int]]) -> bytes:
+    """(value, width) fields packed least significant bit first, the way Reduce stores them."""
+    bits = [value >> i & 1 for value, width in fields for i in range(width)]
+    return bytes(sum(bit << i for i, bit in enumerate(bits[at:at + 8])) for at in range(0, len(bits), 8))
+
+
+def test_a_one_member_follower_set_takes_one_index_bit():
+    # built by hand, not by reduce_writer: S(255) to S(1) empty, S(0) = ['A']; then "A" as flag 0 and a
+    # 1-bit index 0 (deark's and hwzip's width for a set of one), and "B" as its 8 bits (S('A') is empty)
+    packed = _lsb_first([(0, 6)] * 255 + [(1, 6), (ord("A"), 8), (0, 1), (0, 1), (ord("B"), 8)])
+    assert b"".join(unreduce_iter(packed, 2, 1)) == b"AB"
+    with packport.open(_archive("ab.txt", b"AB", packed, 2)) as a:
+        assert a.read("ab.txt") == b"AB"
+
+
 def test_a_reduce_follower_set_too_large_is_refused():
     # the first six bits are S(255)'s size, which is at most 32
     with pytest.raises(PackportError):
