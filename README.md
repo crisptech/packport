@@ -54,7 +54,7 @@ packport is about 570 KB of Python source with no dependencies (about 175 KB zip
 |---|---|---|
 | RAR (`.rar`, `.cbr`, `.partN.rar`, `.r00`) | RAR 5 (LZ, filters, BLAKE2sp) and RAR 2.9 to 4.x (LZ, PPMd, the standard filters); solid archives, volumes from any one of them, self-extracting `.exe` | 7-Zip, on libarchive's 23 RAR test archives (41 volume files) |
 | 7z | LZMA, LZMA2, PPMd, BZip2, Deflate, Deflate64, Zstandard, BCJ, BCJ2, ARM, ARM64, ARMT, PowerPC, SPARC, IA64, RISC-V, Delta | 7-Zip, on 58 libarchive and 10 7-Zip-made archives |
-| ZIP | Deflate, Deflate64, bzip2, LZMA, xz, Zstandard, PPMd (variant I), Shrink, Implode; ZIP64; data in front (self-extractors); a lost central directory (read from the local headers) | 7-Zip, on 45 libarchive, 5 7-Zip-made and 4 Commons Compress archives |
+| ZIP | Deflate, Deflate64, bzip2, LZMA, xz, Zstandard, PPMd (variant I), Shrink, Implode, Reduce (2 to 5), the PKWARE Data Compression Library's Implode; ZIP64; data in front (self-extractors); a lost central directory (read from the local headers) | 7-Zip, on 45 libarchive, 5 7-Zip-made and 4 Commons Compress archives |
 | CAB | stored, MSZIP, LZX (15 to 21), cabinet sets | 7-Zip, on everything Windows' `makecab` writes |
 | WIM | stored, XPRESS, LZX | 7-Zip |
 | NSIS installers (`.exe`) | 2.x and 3.x, zlib, bzip2 and LZMA, solid or not, ANSI and Unicode names | 7-Zip: all 653 files of the Ghostscript 10.08 installer |
@@ -72,7 +72,7 @@ packport is about 570 KB of Python source with no dependencies (about 175 KB zip
 
 Encrypted data raises `packport.EncryptedError`: password-protected RAR, 7z and ZIP members (ZipCrypto, WinZip AES, PKWARE strong encryption), garbled ARJ members, EFS files on NTFS, encrypted APFS volumes and DMGs. BitLocker (To Go too), LUKS, LVM and sparse images are refused with a message that names them.
 
-**Not read:** exFAT and classic (pre-HFS+) HFS, which 7-Zip doesn't read either (a disk image's exFAT or HFS partition comes out as a raw `.img`); LZFSE and LZVN compression (DMGs made as `ULFO`, and files macOS compressed that way); WIM's LZMS (`.esd`) and split `.swm` sets; CAB's Quantum; RAR 1.5 and 2.0 compression; ZIP's Reduce and DCL Implode; LZO squashfs; UDF virtual partitions (multisession CD-R); VMDK snapshots and differencing VDIs; sparse bundles. Each gives an error that says so. lzma-compressed squashfs (a squashfs-tools extension the Linux kernel never shipped) is read through liblzma but hasn't been tested on a real image.
+**Not read:** exFAT and classic (pre-HFS+) HFS, which 7-Zip doesn't read either (a disk image's exFAT or HFS partition comes out as a raw `.img`); LZFSE and LZVN compression (DMGs made as `ULFO`, and files macOS compressed that way); WIM's LZMS (`.esd`) and split `.swm` sets; CAB's Quantum; RAR 1.5 and 2.0 compression; LZO squashfs; UDF virtual partitions (multisession CD-R); VMDK snapshots and differencing VDIs; sparse bundles. Each gives an error that says so. lzma-compressed squashfs (a squashfs-tools extension the Linux kernel never shipped) is read through liblzma but hasn't been tested on a real image.
 
 ## What it writes
 
