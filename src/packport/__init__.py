@@ -17,6 +17,8 @@ or from a terminal: ``packport pages/ comic.cbr``.
 
 from __future__ import annotations
 
+import os
+
 __version__ = "0.4.0"
 
 from ._accel import accelerated
@@ -88,25 +90,39 @@ def format_of(path) -> str:
                         f"(it writes .{', .'.join(FORMATS)})")
 
 
+def _refuse_same_file(out, entries: list[Entry]) -> None:
+    if not isinstance(out, (str, os.PathLike)) or not os.path.exists(out):
+        return
+    for entry in entries:
+        src = entry.source
+        if isinstance(src, (str, os.PathLike)) and os.path.exists(src) and os.path.samefile(out, src):
+            raise PackportError(f"Output {out} is the same file as input {src}; refusing to overwrite it")
+
+
 def pack(out, sources: Sources, fmt: str | None = None) -> None:
     """Write ``sources`` to ``out``, choosing the format from its extension unless ``fmt`` is given.
     Every format takes anything ``collect`` accepts; ``.Z`` also takes plain bytes, and needs
     exactly one file."""
     fmt = (fmt or format_of(out)).lower().lstrip(".")
-    if fmt in ("rar", "cbr"):
-        write_rar(out, sources)
-    elif fmt == "cpio":
-        write_cpio(out, sources)
-    elif fmt in ("tar.z", "taz"):
-        write_tar_z(out, sources)
-    elif fmt == "wim":
-        write_wim(out, sources)
-    elif fmt == "z":
-        if not isinstance(sources, (bytes, bytearray, memoryview)):
-            entries = collect(sources)
-            if len(entries) != 1 or entries[0].is_dir:
-                raise PackportError(".Z holds a single file; for several files write a .tar.Z")
-            sources = entries[0].source
-        write_z(out, sources)
-    else:
+    if fmt not in ("rar", "cbr", "cpio", "tar.z", "taz", "wim", "z"):
         raise PackportError(f"Unknown format {fmt!r}")
+    is_bytes = isinstance(sources, (bytes, bytearray, memoryview))
+    if fmt == "z" and is_bytes:
+        write_z(out, sources)
+        return
+    if is_bytes:
+        raise PackportError(f"Don't know how to archive {sources!r}")
+    entries = collect(sources)
+    _refuse_same_file(out, entries)
+    if fmt in ("rar", "cbr"):
+        write_rar(out, entries)
+    elif fmt == "cpio":
+        write_cpio(out, entries)
+    elif fmt in ("tar.z", "taz"):
+        write_tar_z(out, entries)
+    elif fmt == "wim":
+        write_wim(out, entries)
+    elif fmt == "z":
+        if len(entries) != 1 or entries[0].is_dir:
+            raise PackportError(".Z holds a single file; for several files write a .tar.Z")
+        write_z(out, entries[0].source)
