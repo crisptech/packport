@@ -171,12 +171,12 @@ def _is_link(path: Path) -> bool:
     return tag in (getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", -1), getattr(stat, "IO_REPARSE_TAG_SYMLINK", -1))
 
 
-def _identity(path: Path) -> tuple[int, int]:
+def _identity(path: str | os.PathLike) -> tuple[int, int]:
     st = os.stat(path)
     return st.st_dev, st.st_ino
 
 
-def collect(sources: Sources) -> list[Entry]:
+def collect(sources: Sources, *, _output_identity: tuple[int, int] | None = None) -> list[Entry]:
     """Turn what callers pass into a flat entry list.
 
     - a path, or a list of paths: files under their own name, folders under their own name with
@@ -202,7 +202,11 @@ def collect(sources: Sources) -> list[Entry]:
                 name = path.resolve().name
                 if not name:
                     raise PackportError(f"Can't name the archive folder for {path}; use tree()")
-                out.extend(tree(path, name))
+                nested = tree(path, name)
+                if _output_identity is not None:
+                    nested = [entry for entry in nested
+                              if entry.is_dir or _identity(entry.source) != _output_identity]
+                out.extend(nested)
             elif path.exists():
                 out.append(Entry(path.name, path))
             else:

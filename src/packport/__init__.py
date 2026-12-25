@@ -25,7 +25,7 @@ from ._accel import accelerated
 from .archive import Archive, EncryptedError, Item, detect, extract
 from .archive import open as open
 from .cpio import CpioWriter, extract_cpio, read_cpio, write_cpio
-from .entries import Entry, Member, PackportError, Sources, collect, tree
+from .entries import Entry, Member, PackportError, Sources, _identity, collect, tree
 from .lzw import (
     ZCompressor,
     ZDecompressor,
@@ -102,7 +102,8 @@ def _refuse_same_file(out, entries: list[Entry]) -> None:
 def pack(out, sources: Sources, fmt: str | None = None) -> None:
     """Write ``sources`` to ``out``, choosing the format from its extension unless ``fmt`` is given.
     Every format takes anything ``collect`` accepts; ``.Z`` also takes plain bytes, and needs
-    exactly one file."""
+    exactly one file. A previous output found while walking a source folder is skipped.
+    Passing the output file explicitly as an input is still an error."""
     fmt = (fmt or format_of(out)).lower().lstrip(".")
     if fmt not in ("rar", "cbr", "cpio", "tar.z", "taz", "wim", "z"):
         raise PackportError(f"Unknown format {fmt!r}")
@@ -112,7 +113,10 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
         return
     if is_bytes:
         raise PackportError(f"Don't know how to archive {sources!r}")
-    entries = collect(sources)
+    output_identity = None
+    if isinstance(out, (str, os.PathLike)) and os.path.isfile(out):
+        output_identity = _identity(out)
+    entries = collect(sources, _output_identity=output_identity)
     _refuse_same_file(out, entries)
     if fmt in ("rar", "cbr"):
         write_rar(out, entries)
