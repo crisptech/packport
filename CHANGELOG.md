@@ -4,8 +4,13 @@ Newest first. Each entry is dated by when it landed.
 
 ## Unreleased
 
+### Added
+
+- Uncompressed tar archives (`.tar`) are written, from the command line, with `pack()` and with `write_tar()`. Contributed by [@DushsK](https://github.com/DushsK) in [#29](https://github.com/crisptech/packport/pull/29).
+
 ### Fixed
 
+- The command line refuses actions that contradict each other and options the chosen action doesn't use, instead of ignoring them. Contributed by [@Ankitkumar1141](https://github.com/Ankitkumar1141) in [#28](https://github.com/crisptech/packport/pull/28).
 - `packport pages pages/book.cbr` leaves the archive it wrote last time out of the new one, also when it is there under another name. An archive named as an input of its own is still refused. Contributed by [@Anshieee](https://github.com/Anshieee) in [#21](https://github.com/crisptech/packport/pull/21).
 
 ## 2026-12-26: packport 0.5.0, Compound Files, older ZIP methods, LZO images and Unix compress

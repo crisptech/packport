@@ -32,6 +32,7 @@ from .lzw import (
     ZWriter,
     compress,
     decompress,
+    write_tar,
     write_tar_z,
     write_z,
 )
@@ -41,6 +42,7 @@ from .wim import write_wim
 FORMATS = {
     "rar": "RAR 4, stored", "cbr": "comic book RAR (RAR 4, stored)",
     "z": "Unix compress (one file)", "tar.z": "tar compressed with Unix compress", "taz": "same as .tar.Z",
+    "tar": "tar, uncompressed",
     "cpio": "CPIO, newc", "wim": "Windows Imaging (WIM), uncompressed",
 }
 
@@ -74,6 +76,7 @@ __all__ = [
     "tree",
     "write_cpio",
     "write_rar",
+    "write_tar",
     "write_tar_z",
     "write_wim",
     "write_z",
@@ -105,7 +108,7 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
     exactly one file. A previous output found while walking a source folder is skipped.
     Passing the output file explicitly as an input is still an error."""
     fmt = (fmt or format_of(out)).lower().lstrip(".")
-    if fmt not in ("rar", "cbr", "cpio", "tar.z", "taz", "wim", "z"):
+    if fmt not in ("rar", "cbr", "cpio", "tar", "tar.z", "taz", "wim", "z"):
         raise PackportError(f"Unknown format {fmt!r}")
     is_bytes = isinstance(sources, (bytes, bytearray, memoryview))
     if fmt == "z" and is_bytes:
@@ -124,6 +127,8 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
         write_rar(out, entries)
     elif fmt == "cpio":
         write_cpio(out, entries)
+    elif fmt == "tar":
+        write_tar(out, entries)
     elif fmt in ("tar.z", "taz"):
         write_tar_z(out, entries)
     elif fmt == "wim":
