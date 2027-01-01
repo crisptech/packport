@@ -32,6 +32,7 @@ from .lzw import (
     ZWriter,
     compress,
     decompress,
+    write_tar,
     write_tar_z,
     write_z,
 )
@@ -43,6 +44,7 @@ FORMATS = {
     "rar": "RAR 4, stored", "cbr": "comic book RAR (RAR 4, stored)",
     "zip": "ZIP, stored or Deflate", "cbz": "comic book ZIP",
     "z": "Unix compress (one file)", "tar.z": "tar compressed with Unix compress", "taz": "same as .tar.Z",
+    "tar": "tar, uncompressed",
     "cpio": "CPIO, newc", "wim": "Windows Imaging (WIM), uncompressed",
 }
 
@@ -76,6 +78,7 @@ __all__ = [
     "tree",
     "write_cpio",
     "write_rar",
+    "write_tar",
     "write_tar_z",
     "write_wim",
     "write_z",
@@ -123,6 +126,8 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
         _write_zip(out, entries)
     elif fmt == "cpio":
         write_cpio(out, entries)
+    elif fmt == "tar":
+        write_tar(out, entries)
     elif fmt in ("tar.z", "taz"):
         write_tar_z(out, entries)
     elif fmt == "wim":

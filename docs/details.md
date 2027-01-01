@@ -32,6 +32,7 @@ packport.write_rar(out, sources) -> list[Entry]
 packport.write_zip(out, sources) -> list[Entry]
 packport.write_cpio(out, sources, fmt="newc") -> list[Entry]   # fmt="odc" for odc
 packport.write_wim(out, sources) -> list[Entry]
+packport.write_tar(out, sources) -> list[Entry]
 packport.write_tar_z(out, sources) -> list[Entry]
 packport.write_z(out, source)                  # one file: a path or bytes
 packport.pack(out, sources, fmt=None)          # format from out's extension

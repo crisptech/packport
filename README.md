@@ -1,6 +1,6 @@
 # packport
 
-A Python library that reads most of the archives, installers, disc and disk images 7-Zip reads, and writes RAR, ZIP, Unix compress (`.Z`), CPIO and WIM, with no 7-Zip, no WinRAR and no dependencies. It is written for [Latheport](https://github.com/crisptech/Latheport).
+A Python library that reads most of the archives, installers, disc and disk images 7-Zip reads, and writes RAR, ZIP, uncompressed tar (`.tar`), Unix compress (`.Z`), CPIO and WIM, with no 7-Zip, no WinRAR and no dependencies. It is written for [Latheport](https://github.com/crisptech/Latheport).
 
 What's new: the [changelog](CHANGELOG.md).
 
@@ -31,6 +31,7 @@ packport.write_z("data.csv.Z", "data.csv")                # Unix compress
 packport.write_cpio("initrd.cpio", ["bin", "etc"])        # CPIO, newc
 packport.write_wim("image.wim", "folder/")                # uncompressed WIM
 packport.pack("out.rar", ["notes.txt", "photos"])         # format from the extension
+packport.pack("bundle.tar", ["notes.txt", "photos"])      # uncompressed tar
 ```
 
 From a terminal:
@@ -77,9 +78,12 @@ The full Python API and the rules `extract` follows are in [docs/details.md](doc
 |---|---|
 | RAR 4 (`.rar`, `.cbr`), stored | ✓ |
 | ZIP (`.zip`, `.cbz`), stored or Deflate, including ZIP64 | ✓ |
+| tar (`.tar`), uncompressed | ✓ |
 | Unix compress (`.Z`), 9 to 16-bit LZW; tar + compress (`.tar.Z`, `.taZ`) | ✓ |
 | CPIO newc (`.cpio`), and odc | ✓ |
 | WIM 1.13, uncompressed, one image | ✓ |
+
+Plain `.tar` archives can be written, but not read by packport. Reading and writing `.tar.Z` archives is unchanged.
 
 7-Zip, libarchive and Python's standard library don't write RAR; the free unrar source may not be used to build a RAR compressor. More on each writer: [docs/details.md](docs/details.md#what-it-writes).
 

@@ -88,6 +88,8 @@ def test_non_seekable_output_reads_files_twice(unicode_tree, tmp_path):
 
 @pytest.mark.parametrize("name", ["plain.txt", "café.txt", "日本語/ファイル.txt", "emoji 😀.txt", "mixé日本😀ab",
                                   "Ελληνικά", "ĀāĂăĄą"])
+
+
 def test_unicode_names(name):
     field, unicode = encode_name(name)
     assert unicode == (not name.isascii())
