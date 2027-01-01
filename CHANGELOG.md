@@ -2,6 +2,12 @@
 
 Newest first. Each entry is dated by when it landed.
 
+## 2027-01-01
+
+### Added
+
+- `pack()` and the command line write uncompressed tar (`.tar`) archives. Reading plain `.tar` is not added, and `.tar.Z` reading and writing are unchanged.
+
 ## 2026-12-26: packport 0.5.0, Compound Files, older ZIP methods, LZO images and Unix compress
 
 ### Added
