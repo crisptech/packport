@@ -182,7 +182,7 @@ def test_files_are_streamed_not_loaded(tmp_path):
 
     from conftest import sparse_file
     big = sparse_file(tmp_path / "big.bin", 300_000_000, {150_000_000: b"middle"})
-    for write in (write_rar, packport.write_cpio):
+    for write in (write_rar, packport.write_cpio, packport.write_zip):
         tracemalloc.start()
         write(tmp_path / "out", [big])
         peak = tracemalloc.get_traced_memory()[1]

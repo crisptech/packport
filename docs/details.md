@@ -29,6 +29,7 @@ Writing:
 
 ```python
 packport.write_rar(out, sources) -> list[Entry]
+packport.write_zip(out, sources) -> list[Entry]
 packport.write_cpio(out, sources, fmt="newc") -> list[Entry]   # fmt="odc" for odc
 packport.write_wim(out, sources) -> list[Entry]
 packport.write_tar_z(out, sources) -> list[Entry]
@@ -55,6 +56,8 @@ Some formats are easy to read but have no free way to write them.
 - **WIM**, which only Windows' DISM and wimlib write.
 
 **RAR 4**, written from RARLAB's published format description (`technote.txt`), never from unrar's source: every file *stored* (method 0x30), the format every RAR reader opens, including old comic book apps that predate RAR 5. Comic pages are JPEG or PNG, which don't compress further anyway: packport writes a 200-page, 100 MB comic in 0.09 s. Folders, Unicode names (in RAR's Unicode name encoding, with an ASCII stand-in), files over 4 GiB (the 64-bit size fields), modification times, CRC32s and the read-only flag. Names use Windows conventions, as WinRAR on Windows writes them.
+
+**ZIP and CBZ** use Python's `zipfile`. Files stream through Deflate, except that empty files and common compressed formats such as JPEG, PNG, WebP, MP4 and ZIP are stored as they are. Empty folders, permissions and modification times are kept. Non-ASCII names use UTF-8. ZIP64 is selected automatically for large files and archives.
 
 **Unix compress**: LZW with codes growing from 9 to 16 bits, block mode with CLEAR, header `1F 9D 90`, and the original's padding at every width change and CLEAR. The output is identical, byte for byte, to libarchive's compress writer on every input tried, up to 20 MB. `ZCompressor` and `ZDecompressor` work incrementally, like `zlib.compressobj`. `decompress()` returns at most `max_size` bytes (1 GiB unless you say otherwise), and the decoder keeps its dictionary as (prefix code, byte) pairs, so a 19 KB hostile stream that expands to 72 MB peaks at 18 MB of memory.
 
