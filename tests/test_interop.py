@@ -23,7 +23,10 @@ from test_lzw import PAYLOADS
 import packport
 from packport.__main__ import main
 
-WRITERS = {"rar": packport.write_rar, "cbr": packport.write_rar, "cpio": packport.write_cpio}
+WRITERS = {
+    "rar": packport.write_rar, "cbr": packport.write_rar, "cpio": packport.write_cpio,
+    "zip": packport.write_zip, "cbz": packport.write_zip,
+}
 # libarchive reads cpio names in the system code page unless told they are UTF-8
 BSDTAR_OPTIONS = {"cpio": ["--options", "hdrcharset=UTF-8"]}
 
@@ -45,7 +48,7 @@ def test_7zip_extracts_identically(unicode_tree, tmp_path, fmt):
     run(SEVEN_ZIP, "t", archive)  # checks every CRC
     out = extract_7z(archive, tmp_path / "x")
     assert read_tree(out) == read_tree(unicode_tree)
-    _check_times(out, fmt, dst_quirk=fmt != "cpio")
+    _check_times(out, fmt, dst_quirk=fmt in ("rar", "cbr"))
 
 
 @needs_bsdtar
@@ -136,7 +139,7 @@ def test_cli(unicode_tree, tmp_path, capsys):
     assert main([str(unicode_tree / "nested/a/b/text.txt"), str(tmp_path / "t.txt.Z")]) == 0
     assert packport.decompress((tmp_path / "t.txt.Z").read_bytes()) == (unicode_tree / "nested/a/b/text.txt").read_bytes()
     assert main([str(unicode_tree), str(tmp_path / "c.Z")]) == 1
-    assert main([str(unicode_tree / "readme.txt"), str(tmp_path / "c.zip")]) == 1
+    assert main([str(unicode_tree / "readme.txt"), str(tmp_path / "c.7z")]) == 1
     assert main([str(tmp_path / "missing"), str(tmp_path / "c.rar")]) == 1
     assert "single file" in capsys.readouterr().err
 

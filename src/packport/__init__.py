@@ -1,5 +1,4 @@
-"""packport: read the archives and disc images 7-Zip reads, and write the formats that have no
-free writer, in pure Python.
+"""packport: read the archives and disc images 7-Zip reads, and write archives in pure Python.
 
     import packport
     with packport.open("comic.cbr") as a:              # RAR, 7z, ZIP, CAB, ISO, UDF, ...
@@ -7,6 +6,7 @@ free writer, in pure Python.
             ...
     packport.extract("setup.exe", "out/")              # an NSIS installer, safely unpacked
     packport.write_rar("comic.cbr", "pages/")          # stored RAR 4
+    packport.write_zip("comic.cbz", "pages/")          # ZIP, stored or Deflate
     packport.write_z("data.csv.Z", "data.csv")         # Unix compress
     packport.write_cpio("initrd.cpio", ["bin", "etc"])  # newc CPIO
     packport.write_wim("image.wim", "folder/")         # uncompressed WIM
@@ -38,9 +38,11 @@ from .lzw import (
 )
 from .rar import RarWriter, read_rar, write_rar
 from .wim import write_wim
+from .zipwriter import write_entries as _write_zip
 
 FORMATS = {
     "rar": "RAR 4, stored", "cbr": "comic book RAR (RAR 4, stored)",
+    "zip": "ZIP, stored or Deflate", "cbz": "comic book ZIP",
     "z": "Unix compress (one file)", "tar.z": "tar compressed with Unix compress", "taz": "same as .tar.Z",
     "tar": "tar, uncompressed",
     "cpio": "CPIO, newc", "wim": "Windows Imaging (WIM), uncompressed",
@@ -80,6 +82,7 @@ __all__ = [
     "write_tar_z",
     "write_wim",
     "write_z",
+    "write_zip",
 ]
 
 
@@ -108,7 +111,7 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
     exactly one file. A previous output found while walking a source folder is skipped.
     Passing the output file explicitly as an input is still an error."""
     fmt = (fmt or format_of(out)).lower().lstrip(".")
-    if fmt not in ("rar", "cbr", "cpio", "tar", "tar.z", "taz", "wim", "z"):
+    if fmt not in FORMATS:
         raise PackportError(f"Unknown format {fmt!r}")
     is_bytes = isinstance(sources, (bytes, bytearray, memoryview))
     if fmt == "z" and is_bytes:
@@ -125,6 +128,8 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
     _refuse_same_file(out, entries)
     if fmt in ("rar", "cbr"):
         write_rar(out, entries)
+    elif fmt in ("zip", "cbz"):
+        _write_zip(out, entries)
     elif fmt == "cpio":
         write_cpio(out, entries)
     elif fmt == "tar":
@@ -137,3 +142,11 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
         if len(entries) != 1 or entries[0].is_dir:
             raise PackportError(".Z holds a single file; for several files write a .tar.Z")
         write_z(out, entries[0].source)
+
+
+def write_zip(out, sources: Sources) -> list[Entry]:
+    """Write a ZIP or CBZ archive from anything ``collect`` accepts. Return the entries written."""
+    entries = collect(sources)
+    _refuse_same_file(out, entries)
+    _write_zip(out, entries)
+    return entries

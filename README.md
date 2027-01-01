@@ -1,6 +1,6 @@
 # packport
 
-A Python library that reads most of the archives, installers, disc and disk images 7-Zip reads, and writes RAR, uncompressed tar (`.tar`), Unix compress (`.Z`), CPIO and WIM, with no 7-Zip, no WinRAR and no dependencies. It is written for [Latheport](https://github.com/crisptech/Latheport).
+A Python library that reads most of the archives, installers, disc and disk images 7-Zip reads, and writes RAR, ZIP, uncompressed tar (`.tar`), Unix compress (`.Z`), CPIO and WIM, with no 7-Zip, no WinRAR and no dependencies. It is written for [Latheport](https://github.com/crisptech/Latheport).
 
 What's new: the [changelog](CHANGELOG.md).
 
@@ -26,6 +26,7 @@ with packport.open("comic.cbr") as archive:               # the format comes fro
 
 packport.extract("disk.vhdx", "out/")                     # names made safe, links left out
 packport.write_rar("comic.cbr", "pages/")                 # stored RAR 4, opens in every RAR reader
+packport.write_zip("comic.cbz", "pages/")                 # ZIP, stored or Deflate
 packport.write_z("data.csv.Z", "data.csv")                # Unix compress
 packport.write_cpio("initrd.cpio", ["bin", "etc"])        # CPIO, newc
 packport.write_wim("image.wim", "folder/")                # uncompressed WIM
@@ -41,6 +42,7 @@ packport --extract disk.vhdx out
 packport --extract backup.7z out --max-size 20G   # by default: the drive's free space less 1 GB
 packport --list old.zip --encoding cp932          # a ZIP from a Japanese Windows; also with --extract
 packport pages/ comic.cbr
+packport pages/ comic.cbz
 packport report.pdf notes.txt bundle.cpio
 ```
 
@@ -75,6 +77,7 @@ The full Python API and the rules `extract` follows are in [docs/details.md](doc
 | Format | Write |
 |---|---|
 | RAR 4 (`.rar`, `.cbr`), stored | ✓ |
+| ZIP (`.zip`, `.cbz`), stored or Deflate, including ZIP64 | ✓ |
 | tar (`.tar`), uncompressed | ✓ |
 | Unix compress (`.Z`), 9 to 16-bit LZW; tar + compress (`.tar.Z`, `.taZ`) | ✓ |
 | CPIO newc (`.cpio`), and odc | ✓ |

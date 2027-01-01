@@ -7,6 +7,7 @@ Newest first. Each entry is dated by when it landed.
 ### Added
 
 - Uncompressed tar archives (`.tar`) are written, from the command line, with `pack()` and with `write_tar()`. Contributed by [@DushsK](https://github.com/DushsK) in [#29](https://github.com/crisptech/packport/pull/29).
+- ZIP and comic book ZIP (`.cbz`) archives are written, from the command line, with `pack()` and with `write_zip()`. Contributed by [@ccsdsg2001](https://github.com/ccsdsg2001) in [#27](https://github.com/crisptech/packport/pull/27).
 
 ### Fixed
 

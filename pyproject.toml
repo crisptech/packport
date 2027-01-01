@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "packport"
 dynamic = ["version"]
-description = "Read RAR, 7z, ZIP, CAB, WIM, ISO, UDF, disk images and more, and write RAR, WIM, .Z and CPIO, in pure Python. No 7-Zip, no dependencies."
+description = "Read RAR, 7z, ZIP, CAB, WIM, ISO, UDF, disk images and more, and write RAR, ZIP, WIM, .Z and CPIO, in pure Python. No 7-Zip, no dependencies."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
