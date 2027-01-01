@@ -116,6 +116,8 @@ def pack(out, sources: Sources, fmt: str | None = None) -> None:
     output_identity = None
     if isinstance(out, (str, os.PathLike)) and os.path.isfile(out):
         output_identity = _identity(out)
+        if not output_identity[1]:  # a drive that numbers no files: every file would look like this one
+            output_identity = None
     entries = collect(sources, _output_identity=output_identity)
     _refuse_same_file(out, entries)
     if fmt in ("rar", "cbr"):
