@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+import shutil
 import stat
 import sys
 import time
@@ -233,17 +234,38 @@ def copy(src: BinaryIO, dst: BinaryIO, size: int, name: str, crc: int = 0) -> in
 
 
 class Output:
-    """A path or an open binary file; closes only what it opened."""
+    """A path or an open binary file; closes only what it opened. A path is written beside the target
+    under a name of its own and takes its place in close(), so a write that fails leaves what was there."""
 
     def __init__(self, out):
         self.owned = isinstance(out, (str, os.PathLike))
-        self.f: BinaryIO = open(out, "wb") if self.owned else out  # noqa: SIM115 - closed by close()
+        self._target = self._part = None
+        if not self.owned:
+            self.f: BinaryIO = out
+            return
+        target = os.path.realpath(out)  # through a link: the file it leads to is replaced, not the link
+        if os.path.exists(target) and not os.path.isfile(target):  # a pipe or a device has no place to take
+            self.f = open(target, "wb")  # noqa: SIM115 - closed by close()
+            return
+        folder, name = os.path.split(target)
+        part = os.path.join(folder, f".{name[:100]}.{os.urandom(4).hex()}.part")
+        self.f = open(part, "xb")  # noqa: SIM115 - closed by close()
+        self._target, self._part = target, part
 
     def close(self, failed: bool = False):
-        if self.owned:
+        if not self.owned:
+            return
+        try:
             self.f.close()
-            if failed:
+            if self._part and not failed:
+                if os.path.exists(self._target):
+                    shutil.copymode(self._target, self._part)
+                os.replace(self._part, self._target)
+                self._part = None
+        finally:
+            if self._part:
                 try:
-                    os.remove(self.f.name)
+                    os.remove(self._part)
                 except OSError:
                     pass
+                self._part = None

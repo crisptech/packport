@@ -27,7 +27,7 @@ def _print_line(text: str, stream=None) -> None:
         # Flush the text layer first: anything print() buffered (argparse
         # help, say) must reach a pipe before this line, not after it.
         stream.flush()
-        buffer.write(text.encode("utf-8", "replace") + b"\n")
+        buffer.write((text + os.linesep).encode("utf-8", "replace"))  # the line end print() would write
         buffer.flush()
 
 
@@ -60,6 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("-l", "--list", metavar="ARCHIVE", help="list what's in ARCHIVE")
     ap.add_argument("-x", "--extract", nargs=2, metavar=("ARCHIVE", "FOLDER"),
                     help="unpack ARCHIVE into FOLDER (names made safe, links left out, nothing overwritten)")
+    ap.add_argument("--encoding", metavar="CODEC",
+                    help="with --list and --extract: the code page of a ZIP's member names that carry no UTF-8 "
+                         "flag (cp932, gbk, cp866 ...), for archives from an older Windows")
     ap.add_argument("--max-size", type=size_arg, default="free", metavar="SIZE",
                     help="with --extract: write at most SIZE bytes (500M, 20G; none for no limit). By default, "
                          "what FOLDER's drive has free less 1 GB, so an archive made to fill the disk stops first")
@@ -71,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         start = time.perf_counter()
         if args.list:
-            with open_archive(args.list) as archive:
+            with open_archive(args.list, encoding=args.encoding) as archive:
                 for m in archive.members:
                     kind = "dir " if m.is_dir else "link" if m.link is not None else "file" if m.is_file else "other"
                     _print_line(f"{kind} {m.size:>14,}  {m.name}{' (encrypted)' if m.encrypted else ''}")
@@ -80,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.extract:
             src, dest = args.extract
             skipped: list[str] = []
-            written = extract(src, dest, max_size=args.max_size, on_skip=skipped.append)
+            written = extract(src, dest, max_size=args.max_size, on_skip=skipped.append, encoding=args.encoding)
             _print_line(f"{dest}: {len(written):,} files and folders in {time.perf_counter() - start:.2f}s"
                   + (f", {len(skipped):,} left out" if skipped else ""))
             return 0

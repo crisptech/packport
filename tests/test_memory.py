@@ -34,8 +34,19 @@ def _data(n: int, seed: int = 1) -> bytes:
     return bytes(out[:n])
 
 
+def _warm_up(path) -> None:
+    """Open path and read the start of each member, unmeasured. Some modules are imported on first
+    use (a decoder when its method is first met, the disk-image readers when a sniffer first asks),
+    and tracemalloc counts an import made inside the measured read: compiling deflate64.py with no
+    bytecode cache is about 0.4 MB, more than the room a 1 MB limit leaves."""
+    with packport.open(path) as archive:
+        for _m, stream in archive.files():
+            stream.read(1 << 16)
+
+
 def _peak(path) -> tuple[int, int]:
     """(bytes read, peak bytes allocated) reading every member of path in 64 KB reads."""
+    _warm_up(path)
     gc.collect()
     tracemalloc.start()
     try:

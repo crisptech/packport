@@ -9,7 +9,7 @@ description = "Read RAR, 7z, ZIP, CAB, WIM, ISO, UDF, disk images and more, and 
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Pure Tech" }]
+authors = [{ name = "Crisp Tech" }]
 requires-python = ">=3.10"
 dependencies = []
 keywords = ["rar", "cbr", "7z", "zip", "cab", "wim", "iso", "udf", "vhd", "vmdk", "dmg", "squashfs", "compress", "lzw", "cpio", "archive"]
@@ -19,13 +19,17 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+zstd = ["backports.zstd>=1.0; python_version < '3.14'"]  # Zstandard members; Python 3.14 reads them itself
 dev = ["pytest>=8", "ruff>=0.16,<0.17", "backports.zstd>=1.0; python_version < '3.14'", "lz4>=4"]
 
 [project.scripts]
 packport = "packport.__main__:main"
 
 [project.urls]
-Source = "https://github.com/puretechteam/packport"
+Homepage = "https://github.com/crisptech/packport"
+Source = "https://github.com/crisptech/packport"
+Issues = "https://github.com/crisptech/packport/issues"
+Changelog = "https://github.com/crisptech/packport/blob/main/CHANGELOG.md"
 
 [tool.setuptools.dynamic]
 version = { attr = "packport.__version__" }

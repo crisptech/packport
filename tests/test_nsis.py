@@ -1,6 +1,6 @@
 """NSIS installers: small ones put together here from the format's description (solid or not;
 LZMA, zlib or bzip2; ANSI or Unicode strings), which 7-Zip has to read as packport does, and
-Ghostscript's real installer when PACKPORT_NSIS_SAMPLE points at it (ConvertAll unpacks it)."""
+Ghostscript's real installer when PACKPORT_NSIS_SAMPLE points at it (Latheport unpacks it)."""
 
 import bz2
 import hashlib

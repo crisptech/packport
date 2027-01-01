@@ -694,9 +694,7 @@ impl Model8 {
                 i += 1;
             }
             let shift = PERIOD_BITS - 4;
-            for k in 0..32 {
-                self.see[m][k] = See { summ: ((2 * i as u32 + 5) << shift) & 0xFFFF, shift, count: 7 };
-            }
+            self.see[m][..32].fill(See { summ: ((2 * i as u32 + 5) << shift) & 0xFFFF, shift, count: 7 });
         }
     }
 

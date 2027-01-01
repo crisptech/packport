@@ -4,7 +4,30 @@ Newest first. Each entry is dated by when it landed.
 
 ## Unreleased
 
-- **Fixed:** `packport --list` stopped with a `UnicodeEncodeError` traceback when a member name had characters the console's code page can't show (for example a Chinese-named file on a legacy Windows code page). Names and paths are now written as UTF-8, so listing and the extract/pack summaries finish normally.
+### Fixed
+
+- `packport --list` no longer stops with a traceback on member names the console's code page can't show. Names and paths are written as UTF-8. Contributed by [@haseemajaz](https://github.com/haseemajaz) in [#11](https://github.com/crisptech/packport/pull/11).
+
+## 2026-12-26: packport 0.5.0, Compound Files, older ZIP methods, LZO images and Unix compress
+
+### Added
+
+- `packport.cfb` reads Compound File Binary files, the container of `.msi`, `.msg`, `.doc`, `.xls` and `.ppt`.
+- `open()`, `extract()` and the command line read `.Z`, `.tar.Z` and `.taz`. Contributed by [@dongheun89](https://github.com/dongheun89) in [#14](https://github.com/crisptech/packport/pull/14).
+- squashfs images compressed with LZO are read. Contributed by [@dongheun89](https://github.com/dongheun89) in [#16](https://github.com/crisptech/packport/pull/16).
+- ZIP's Reduce and PKWARE Data Compression Library Implode methods are read. Contributed by [@dongheun89](https://github.com/dongheun89) in [#17](https://github.com/crisptech/packport/pull/17).
+- `encoding=` and `--encoding` name the code page of a ZIP's member names; without it they read as cp437, as before. Contributed by [@dongheun89](https://github.com/dongheun89) in [#13](https://github.com/crisptech/packport/pull/13).
+
+### Changed
+
+- `write_rar` keeps a file's Unix permissions. Contributed by [@dongheun89](https://github.com/dongheun89) in [#15](https://github.com/crisptech/packport/pull/15).
+- The license notices of the parts compiled into packport-native come with it (`native/THIRD-PARTY.md`).
+- Pure Tech is now Crisp Tech. The repository is at [github.com/crisptech/packport](https://github.com/crisptech/packport) (old links still lead there); the license and package details say Crisp Tech.
+
+### Fixed
+
+- `pack()` and the command line refuse to pack a file over itself, instead of truncating or replacing it. Contributed by [@aikyaam](https://github.com/aikyaam) in [#20](https://github.com/crisptech/packport/pull/20).
+- A pack that fails leaves the archive that was already there as it was, instead of deleting it. The new one takes its place once it is whole.
 
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
@@ -40,7 +63,7 @@ Newest first. Each entry is dated by when it landed.
 - **Fixed:** an RPM whose payload unpacks but holds no CPIO archive, and a .pkg whose Payload can't be read, were refused as damaged but left their temporary file open until Python got round to it (a `ResourceWarning` on Linux and on Python 3.10 and 3.11). They close it at once now. Found by the 0.3.0 release's CI, which stopped on it, so the `v0.3.0` tag has no release and no packport-native wheels: 0.3.1 is the first release with them. packport-native is 0.3.1 too, with the same decoders as 0.3.0: each packport uses only the packport-native of its own version.
 - **Tests:** 662 (2 new: a refused RPM and a refused .pkg close every temporary file they made; both failed before the fix).
 
-## 2026-11-01: packport 0.3.0, reading everything ConvertAll used 7-Zip for, with compiled decoders
+## 2026-11-01: packport 0.3.0, reading everything Latheport used 7-Zip for, with compiled decoders
 
 - **Added:** one way to read every format packport knows. `packport.open(src)` takes a path, a list of volumes, bytes or a binary file, works out the format from the content (never the name), and returns an `Archive` whose `members` list what's inside and whose `files()` hands over each file's data in archive order, so solid archives are unpacked once. `packport.extract(src, folder)` unpacks any of them with `extract_cpio`'s safety rules, plus `on_rename`. `packport.detect(src)` names the format. Encrypted data raises the new `packport.EncryptedError`. `read_rar`, `read_cpio` and `extract_cpio` work as before.
 - **Added:** reading compressed RAR: RAR 5 (with its filters, solid archives, volumes and BLAKE2sp checksums) and RAR 2.9 to 4.x (LZ, PPMd and RAR's standard filters, solid archives, volumes), self-extracting RAR files, and `.partN.rar` or `.rar/.r00` sets opened from any volume. On libarchive's 23 RAR test archives (41 volume files) that 7-Zip reads, packport gives the same bytes for every file; it differs only where it means to (it leaves symbolic links out). Speed: 3.7 MB/s for RAR 4 LZ and 7.1 MB/s for RAR 5.

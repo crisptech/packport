@@ -2,6 +2,8 @@
 has characters the console's code page can't show (issue #7)."""
 
 import io
+import os
+import subprocess
 import sys
 import zipfile
 
@@ -68,3 +70,9 @@ def test_buffer_line_keeps_order_after_print(monkeypatch, tmp_path):
     out = raw.getvalue().decode("utf-8")
     assert rc == 0
     assert out.index("before") < out.index("中文.txt") < out.index("1 entries")
+
+
+def test_lines_end_as_print_ends_them(tmp_path):
+    archive = _zip_with(tmp_path, "cjk.zip", "中文.txt")
+    out = subprocess.run([sys.executable, "-m", "packport", "--list", str(archive)], stdout=subprocess.PIPE, check=True).stdout
+    assert out.count(b"\n") == 2 and out.count(os.linesep.encode()) == 2

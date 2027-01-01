@@ -5,7 +5,7 @@
 Builds its archives in WORK/fixtures (once; deterministic data) with the tools there are: 7-Zip
 (7z, ZIP), makecab (CAB), Windows' IMAPI2 (UDF), packport (stored RAR, WIM) and the test-only
 writers (squashfs, LZH), plus libarchive's big RAR 4 test from tests/data. Every archive is then
-extracted to WORK/out by each tool, best of --runs: 7-Zip as ConvertAll 1.2 ran it (a process
+extracted to WORK/out by each tool, best of --runs: 7-Zip as Latheport 1.2 ran it (a process
 per archive, `7z x`), packport in a process of its own that times packport.extract (so its start
 is left out, as an app that has it loaded would see it), with PACKPORT_PURE=1 for the Python
 decoders. PACKPORT_NSIS_SAMPLE adds a row for that NSIS installer. Prints a Markdown table.

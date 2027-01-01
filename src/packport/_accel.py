@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 
-VERSION = "0.4.0"  # the packport-native this packport is made for (it ships with each release)
+VERSION = "0.5.0"  # the packport-native this packport is made for (it ships with each release)
 
 native = None
 _other = None  # the version of a packport-native that is installed but doesn't match

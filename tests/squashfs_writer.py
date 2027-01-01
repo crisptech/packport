@@ -10,8 +10,62 @@ import lzma
 import struct
 import zlib
 
-GZIP, LZMA, XZ, LZ4, ZSTD = 1, 2, 4, 5, 6
+GZIP, LZMA, LZO, XZ, LZ4, ZSTD = 1, 2, 3, 4, 5, 6
 META = 8192
+
+
+def lzo1x_compress(data: bytes) -> bytes:
+    """A small LZO1X compressor, for tests: greedy, with a table of where each 3 bytes were last
+    seen. It writes only what the stream format (the kernel's Documentation/staging/lzo.rst) needs
+    for that: a first literal run, then copies from up to 16 KB back (``0 0 1 L L L L L`` and two
+    bytes of distance), each followed by its literals: up to three ride in the copy's last two
+    bits, more get a long-literal instruction. liblzo and unsquashfs have to read what it writes
+    (tests/test_squashfs.py)."""
+    n = len(data)
+    steps: list[tuple[bytes, int, int]] = []  # literals, then a copy of (length, distance)
+    seen: dict[bytes, int] = {}
+    i = start = 0
+    while i + 3 <= n:
+        key = data[i:i + 3]
+        at = seen.get(key)
+        seen[key] = i
+        if at is None or i - at > 16384:
+            i += 1
+            continue
+        length = 3
+        while i + length < n and data[at + length] == data[i + length]:
+            length += 1
+        steps.append((data[start:i], length, i - at))
+        for k in range(i + 1, min(i + length, n - 2)):
+            seen[data[k:k + 3]] = k
+        i += length
+        start = i
+    tail = data[start:]
+
+    def long_literals(lits: bytes) -> bytes:
+        count = len(lits)  # 4 or more, after an instruction that brought no literals
+        if count <= 18:
+            return bytes([count - 3]) + lits
+        zeros, last = divmod(count - 18 - 1, 255)
+        return b"\0" + bytes(zeros) + bytes([last + 1]) + lits
+
+    out = bytearray()
+    runs = [lits for lits, _length, _distance in steps] + [tail]
+    first = runs[0]
+    if len(first) > 238:
+        out += long_literals(first)
+    elif first:
+        out += bytes([17 + len(first)]) + first
+    for (_lits, length, distance), after in zip(steps, runs[1:]):
+        if length <= 33:
+            out.append(0x20 | (length - 2))
+        else:
+            zeros, last = divmod(length - 2 - 31 - 1, 255)
+            out += b"\x20" + bytes(zeros) + bytes([last + 1])
+        ride = len(after) if len(after) <= 3 else 0
+        out += struct.pack("<H", (distance - 1) << 2 | ride)
+        out += after if ride == len(after) else long_literals(after)
+    return bytes(out) + b"\x11\0\0"
 
 
 def _compress(comp: int, data: bytes) -> bytes:
@@ -21,6 +75,8 @@ def _compress(comp: int, data: bytes) -> bytes:
         return lzma.compress(data, lzma.FORMAT_XZ, check=lzma.CHECK_CRC32)
     if comp == LZMA:
         return lzma.compress(data, lzma.FORMAT_ALONE)
+    if comp == LZO:
+        return lzo1x_compress(data)
     if comp == LZ4:
         import lz4.block
         return lz4.block.compress(data, store_size=False)

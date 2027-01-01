@@ -10,7 +10,7 @@ compressed on its own, stored as is, or a hole of zeros) and maybe a tail packed
 into a fragment block.
 
 Compressors: gzip (zlib), xz, lzma, LZ4 (its block format, in Python) and, when the module is
-installed, zstd. LZO images are refused with a clear message. Hard links come out as files of their own; symbolic links,
+installed, zstd, and LZO (LZO1X, in Python: lzo.py). Hard links come out as files of their own; symbolic links,
 devices, FIFOs and sockets are listed but not unpacked.
 """
 
@@ -26,6 +26,7 @@ from collections.abc import Iterator
 from ._accel import native
 from .archive import DAMAGED, Archive, Item, Source, Stream, reader
 from .entries import PackportError
+from .lzo import lzo1x_block
 from .parallel import ordered
 
 MAGIC = b"hsqs"
@@ -58,9 +59,6 @@ class SquashfsArchive(Archive):
         if comp not in COMPRESSORS:
             raise PackportError("The squashfs image is damaged (an unknown compressor)")
         self.comp = comp
-        if comp == 3:
-            raise PackportError(f"This squashfs image is compressed with {COMPRESSORS[comp]}, which packport "
-                                "doesn't read")
         self.meta_cache: dict[int, tuple[bytes, int]] = {}
         self.frag_cache: tuple[int, bytes] | None = None
         self.frag_table = self._table(frag_table, self.fragments, 16) if self.fragments else b""
@@ -84,6 +82,8 @@ class SquashfsArchive(Archive):
                 return lzma.LZMADecompressor(lzma.FORMAT_ALONE).decompress(data, limit)
             if self.comp == 5:
                 return lz4_block(data, limit)
+            if self.comp == 3:
+                return lzo1x_block(data, limit)
             from .arformat import zstd_reader
             return zstd_reader(io.BytesIO(data)).read(limit)
         except (*DAMAGED, OSError) as e:  # bz2 and zstd report bad data as OSError too

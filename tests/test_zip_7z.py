@@ -123,7 +123,7 @@ def test_an_empty_zip_has_no_members():
         assert a.members == []
 
 
-@pytest.mark.parametrize("method, what", [(2, "Reduce"), (10, "DCL Implode"), (97, "WavPack"), (200, "method 200")])
+@pytest.mark.parametrize("method, what", [(97, "WavPack"), (200, "method 200")])
 def test_methods_packport_lacks_are_named(method, what):
     with packport.open(zip_one("x.bin", b"data", b"????", method)) as a, \
             pytest.raises(PackportError, match=what):
