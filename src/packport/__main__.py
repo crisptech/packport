@@ -57,13 +57,14 @@ def main(argv: list[str] | None = None) -> int:
                     "CAB, ISO, UDF, WIM, NSIS, LZH, ARJ, squashfs, deb, RPM, xar and pkg, CPIO, disk images "
                     "(VHD, VHDX, VMDK, QCOW2, VDI, DMG) and the file systems on them.")
     ap.add_argument("paths", nargs="*", metavar="SOURCE... OUT", help="files and folders, then the archive to write")
-    ap.add_argument("-l", "--list", metavar="ARCHIVE", help="list what's in ARCHIVE")
-    ap.add_argument("-x", "--extract", nargs=2, metavar=("ARCHIVE", "FOLDER"),
+    action = ap.add_mutually_exclusive_group()
+    action.add_argument("-l", "--list", metavar="ARCHIVE", help="list what's in ARCHIVE")
+    action.add_argument("-x", "--extract", nargs=2, metavar=("ARCHIVE", "FOLDER"),
                     help="unpack ARCHIVE into FOLDER (names made safe, links left out, nothing overwritten)")
     ap.add_argument("--encoding", metavar="CODEC",
                     help="with --list and --extract: the code page of a ZIP's member names that carry no UTF-8 "
                          "flag (cp932, gbk, cp866 ...), for archives from an older Windows")
-    ap.add_argument("--max-size", type=size_arg, default="free", metavar="SIZE",
+    ap.add_argument("--max-size", type=size_arg, default=argparse.SUPPRESS, metavar="SIZE",
                     help="with --extract: write at most SIZE bytes (500M, 20G; none for no limit). By default, "
                          "what FOLDER's drive has free less 1 GB, so an archive made to fill the disk stops first")
     decoders = "with packport-native" if accelerated() else "Python decoders"
@@ -71,6 +72,12 @@ def main(argv: list[str] | None = None) -> int:
         decoders += f"; packport-native {mismatch()} is installed but doesn't match, so it isn't used"
     ap.add_argument("--version", action="version", version=f"packport {__version__} ({decoders})")
     args = ap.parse_args(argv)
+    if args.paths and (args.list is not None or args.extract):
+        ap.error("extra paths are not allowed with --list or --extract")
+    if hasattr(args, "max_size") and not args.extract:
+        ap.error("--max-size requires --extract")
+    if args.encoding is not None and args.list is None and not args.extract:
+        ap.error("--encoding requires --list or --extract")
     try:
         start = time.perf_counter()
         if args.list:
@@ -83,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.extract:
             src, dest = args.extract
             skipped: list[str] = []
-            written = extract(src, dest, max_size=args.max_size, on_skip=skipped.append, encoding=args.encoding)
+            written = extract(src, dest, max_size=getattr(args, "max_size", "free"), on_skip=skipped.append, encoding=args.encoding)
             _print_line(f"{dest}: {len(written):,} files and folders in {time.perf_counter() - start:.2f}s"
                   + (f", {len(skipped):,} left out" if skipped else ""))
             return 0

@@ -374,10 +374,8 @@ def write_z(out, source: bytes | str | os.PathLike) -> None:
             z.write(chunk)
 
 
-def write_tar_z(out, sources: Sources) -> list[Entry]:
-    """A tar archive (POSIX pax format, UTF-8 names) compressed to ``.Z`` (``.tar.Z``, ``.taZ``)."""
-    entries = collect(sources)
-    with ZWriter(out) as z, tarfile.open(fileobj=z, mode="w|", format=tarfile.PAX_FORMAT) as tf:
+def _write_tar(fileobj, entries: list[Entry]) -> None:
+    with tarfile.open(fileobj=fileobj, mode="w|", format=tarfile.PAX_FORMAT) as tf:
         for e in entries:
             info = tarfile.TarInfo(e.name)
             info.mtime = clamp_time(e.mtime, TAR_TIME_TOP)
@@ -389,4 +387,24 @@ def write_tar_z(out, sources: Sources) -> list[Entry]:
             with e.open() as src:
                 info.size = len(e.source) if isinstance(e.source, bytes) else os.fstat(src.fileno()).st_size
                 tf.addfile(info, src)
+
+
+def write_tar(out, sources: Sources) -> list[Entry]:
+    """An uncompressed tar archive (POSIX pax format, UTF-8 names)."""
+    entries = collect(sources)
+    output = Output(out)
+    try:
+        _write_tar(output.f, entries)
+    except BaseException:
+        output.close(failed=True)
+        raise
+    output.close()
+    return entries
+
+
+def write_tar_z(out, sources: Sources) -> list[Entry]:
+    """A tar archive (POSIX pax format, UTF-8 names) compressed to ``.Z`` (``.tar.Z``, ``.taZ``)."""
+    entries = collect(sources)
+    with ZWriter(out) as z:
+        _write_tar(z, entries)
     return entries
