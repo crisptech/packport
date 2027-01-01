@@ -108,7 +108,11 @@ class CpioWriter:
     def close(self) -> None:
         if not self._closed:
             self._closed = True
-            self._f.write(_header(0, 0, 1, 0, 0, TRAILER.encode(), self._odc))
+            try:
+                self._f.write(_header(0, 0, 1, 0, 0, TRAILER.encode(), self._odc))
+            except BaseException:
+                self._out.close(failed=True)
+                raise
             self._out.close()
 
     def __enter__(self):

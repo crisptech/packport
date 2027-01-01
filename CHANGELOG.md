@@ -4,14 +4,30 @@ Newest first. Each entry is dated by when it landed.
 
 ## Unreleased
 
-- **Repack a folder containing its archive:** `packport pages pages/book.cbr` skips the previous output while walking the folder, including aliases of the same file. Explicitly passing an output file as an input still raises an error.
+### Fixed
 
-- **Refuse overwriting an input file in `pack()` and the CLI:** passing the same file as both source and output (for example `packport notes.z notes.z` or `packport old.cpio old.cpio`, including via relative paths, symlinks, or hardlinks) now fails with `PackportError` and exit code 1 while leaving the input intact, instead of truncating or replacing it. Contributed by [@aikyaam](https://github.com/aikyaam) in [#20](https://github.com/crisptech/packport/pull/20).
-- **Read ZIP's two oldest compression methods:** Reduce (2 to 5) and the PKWARE Data Compression Library's Implode (10), which PKZIP 1.x and 2.5-era archives, old installers and many 1990s games use. Both are read from the format documents (PKWARE's APPNOTE.TXT for Reduce, the published description of the library's format for its Implode), a piece at a time and never past the member's declared size; damaged members raise `PackportError` as the other methods do. No modern tool writes either, so two test-only encoders in `tests/` pack the data and the tests read it back byte for byte, and the Implode decoder also reads the one sample the format's description gives (`00 04 82 24 25 8f 80 7f` is "AIAIAIAIAIAIA"). Contributed by [@dongheun89](https://github.com/dongheun89) in [#17](https://github.com/crisptech/packport/pull/17).
-- **squashfs images compressed with LZO are read:** an image from `mksquashfs -comp lzo`, common on older routers and embedded firmware, was refused by name. LZO1X is now decoded in Python (`packport/lzo.py`, written from the stream format as the Linux kernel documents it), within the same block-size limits as the other compressors; a damaged block is a `PackportError`. Contributed by [@dongheun89](https://github.com/dongheun89) in [#16](https://github.com/crisptech/packport/pull/16).
-- **Read `.Z` and `.tar.Z`:** `open()`, `extract()`, `packport -l` and `packport -x` now read Unix compress, including the `.tar.Z` and `.taz` that packport itself writes: a plain `.Z` lists as one file named after it without the `.Z`, and a `.tar.Z` through the tar archive inside it. The stream is unpacked once into a temporary file, a megabyte or so at a time, within the same `max_size` limit as other formats that unpack ahead. The tar is recognised by its header checksum, so a pre-POSIX (v7) one reads too, a hard link reads as the file it names, and a tar that is cut short or has a bad header is refused. Contributed by [@dongheun89](https://github.com/dongheun89) in [#14](https://github.com/crisptech/packport/pull/14).
-- **A RAR keeps a file's Unix permissions:** `write_rar` wrote every entry as coming from Windows, so a script with mode `0o755` read back as `0o644`. An entry whose mode Windows can't name (an executable, a group or other permission, any folder mode but `0o755`) is written with the Unix host, whose attributes are `st_mode`, and reads back as it was; a plain `0o644` or read-only `0o444` file and a `0o755` folder keep the header they had. `read_rar` names a nested entry of such an archive with `/`, as `open()` does. Contributed by [@dongheun89](https://github.com/dongheun89) in [#15](https://github.com/crisptech/packport/pull/15).
-- **ZIP member names in a legacy code page:** `open()` and `extract()` take `encoding=` and `packport -l`/`-x` take `--encoding cp932|gbk|cp866|...`, so a ZIP written on a Japanese, Chinese or Russian Windows lists and extracts the names it really has; without it the names still read as cp437, as before. Contributed by [@dongheun89](https://github.com/dongheun89) in [#13](https://github.com/crisptech/packport/pull/13).
+- `packport pages pages/book.cbr` leaves the archive it wrote last time out of the new one, also when it is there under another name. An archive named as an input of its own is still refused. Contributed by [@Anshieee](https://github.com/Anshieee) in [#21](https://github.com/crisptech/packport/pull/21).
+
+## 2026-12-26: packport 0.5.0, Compound Files, older ZIP methods, LZO images and Unix compress
+
+### Added
+
+- `packport.cfb` reads Compound File Binary files, the container of `.msi`, `.msg`, `.doc`, `.xls` and `.ppt`.
+- `open()`, `extract()` and the command line read `.Z`, `.tar.Z` and `.taz`. Contributed by [@dongheun89](https://github.com/dongheun89) in [#14](https://github.com/crisptech/packport/pull/14).
+- squashfs images compressed with LZO are read. Contributed by [@dongheun89](https://github.com/dongheun89) in [#16](https://github.com/crisptech/packport/pull/16).
+- ZIP's Reduce and PKWARE Data Compression Library Implode methods are read. Contributed by [@dongheun89](https://github.com/dongheun89) in [#17](https://github.com/crisptech/packport/pull/17).
+- `encoding=` and `--encoding` name the code page of a ZIP's member names; without it they read as cp437, as before. Contributed by [@dongheun89](https://github.com/dongheun89) in [#13](https://github.com/crisptech/packport/pull/13).
+
+### Changed
+
+- `write_rar` keeps a file's Unix permissions. Contributed by [@dongheun89](https://github.com/dongheun89) in [#15](https://github.com/crisptech/packport/pull/15).
+- The license notices of the parts compiled into packport-native come with it (`native/THIRD-PARTY.md`).
+- Pure Tech is now Crisp Tech. The repository is at [github.com/crisptech/packport](https://github.com/crisptech/packport) (old links still lead there); the license and package details say Crisp Tech.
+
+### Fixed
+
+- `pack()` and the command line refuse to pack a file over itself, instead of truncating or replacing it. Contributed by [@aikyaam](https://github.com/aikyaam) in [#20](https://github.com/crisptech/packport/pull/20).
+- A pack that fails leaves the archive that was already there as it was, instead of deleting it. The new one takes its place once it is whole.
 
 ## 2026-11-12: packport 0.4.0, a size limit for extracting, and a hardening pass
 
@@ -47,7 +63,7 @@ Newest first. Each entry is dated by when it landed.
 - **Fixed:** an RPM whose payload unpacks but holds no CPIO archive, and a .pkg whose Payload can't be read, were refused as damaged but left their temporary file open until Python got round to it (a `ResourceWarning` on Linux and on Python 3.10 and 3.11). They close it at once now. Found by the 0.3.0 release's CI, which stopped on it, so the `v0.3.0` tag has no release and no packport-native wheels: 0.3.1 is the first release with them. packport-native is 0.3.1 too, with the same decoders as 0.3.0: each packport uses only the packport-native of its own version.
 - **Tests:** 662 (2 new: a refused RPM and a refused .pkg close every temporary file they made; both failed before the fix).
 
-## 2026-11-01: packport 0.3.0, reading everything ConvertAll used 7-Zip for, with compiled decoders
+## 2026-11-01: packport 0.3.0, reading everything Latheport used 7-Zip for, with compiled decoders
 
 - **Added:** one way to read every format packport knows. `packport.open(src)` takes a path, a list of volumes, bytes or a binary file, works out the format from the content (never the name), and returns an `Archive` whose `members` list what's inside and whose `files()` hands over each file's data in archive order, so solid archives are unpacked once. `packport.extract(src, folder)` unpacks any of them with `extract_cpio`'s safety rules, plus `on_rename`. `packport.detect(src)` names the format. Encrypted data raises the new `packport.EncryptedError`. `read_rar`, `read_cpio` and `extract_cpio` work as before.
 - **Added:** reading compressed RAR: RAR 5 (with its filters, solid archives, volumes and BLAKE2sp checksums) and RAR 2.9 to 4.x (LZ, PPMd and RAR's standard filters, solid archives, volumes), self-extracting RAR files, and `.partN.rar` or `.rar/.r00` sets opened from any volume. On libarchive's 23 RAR test archives (41 volume files) that 7-Zip reads, packport gives the same bytes for every file; it differs only where it means to (it leaves symbolic links out). Speed: 3.7 MB/s for RAR 4 LZ and 7.1 MB/s for RAR 5.

@@ -4,15 +4,16 @@ build-backend = "maturin"
 
 [project]
 name = "packport-native"
-version = "0.4.0"
+version = "0.5.0"
 description = "Compiled decoders for packport: the same results, much faster. Optional: packport works without them."
 license = "MIT"
-authors = [{ name = "Pure Tech" }]
+license-files = ["LICENSE", "THIRD-PARTY.md", "licenses/*"]
+authors = [{ name = "Crisp Tech" }]
 requires-python = ">=3.10"
 classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: 3"]
 
 [project.urls]
-Source = "https://github.com/puretechteam/packport"
+Source = "https://github.com/crisptech/packport"
 
 [tool.maturin]
 module-name = "packport_native"

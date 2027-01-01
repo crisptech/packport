@@ -343,7 +343,11 @@ class ZWriter:
     def close(self) -> None:
         if not self._closed:
             self._closed = True
-            self._out.f.write(self._c.flush())
+            try:
+                self._out.f.write(self._c.flush())
+            except BaseException:
+                self._out.close(failed=True)
+                raise
             self._out.close()
 
     def __enter__(self):

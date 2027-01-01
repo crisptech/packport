@@ -281,7 +281,11 @@ class RarWriter:
     def close(self) -> None:
         if not self._closed:
             self._closed = True
-            self._f.write(_block(HEAD_END, SKIP_IF_UNKNOWN, b""))
+            try:
+                self._f.write(_block(HEAD_END, SKIP_IF_UNKNOWN, b""))
+            except BaseException:
+                self._out.close(failed=True)
+                raise
             self._out.close()
 
     def __enter__(self):
