@@ -2,6 +2,12 @@
 
 Newest first. Each entry is dated by when it landed.
 
+## Unreleased
+
+### Fixed
+
+- The command line refuses actions that contradict each other and options the chosen action doesn't use, instead of ignoring them. Contributed by [@Ankitkumar1141](https://github.com/Ankitkumar1141) in [#28](https://github.com/crisptech/packport/pull/28).
+
 ## 2026-12-26: packport 0.5.0, Compound Files, older ZIP methods, LZO images and Unix compress
 
 ### Added
