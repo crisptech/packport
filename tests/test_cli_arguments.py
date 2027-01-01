@@ -11,6 +11,8 @@ from packport.__main__ import main
     ["a.txt", "a.zip", "--max-size", "free"],
     ["a.txt", "a.zip", "--encoding", "cp932"],
 ])
+
+
 def test_reject_unused_arguments(args, capsys):
     with pytest.raises(SystemExit) as exc:
         main(args)
