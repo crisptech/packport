@@ -2,9 +2,11 @@
 
 Newest first. Each entry is dated by when it landed.
 
-## 2027-01-01
+## Unreleased
 
-- `packport` now writes ZIP and comic book ZIP (`.cbz`) archives from the command line and with `pack()` or `write_zip()`.
+### Added
+
+- ZIP and comic book ZIP (`.cbz`) archives are written, from the command line, with `pack()` and with `write_zip()`. Contributed by [@ccsdsg2001](https://github.com/ccsdsg2001) in [#27](https://github.com/crisptech/packport/pull/27).
 
 ## 2026-12-26: packport 0.5.0, Compound Files, older ZIP methods, LZO images and Unix compress
 
