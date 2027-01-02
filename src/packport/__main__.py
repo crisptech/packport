@@ -7,12 +7,14 @@ import argparse
 import os
 import sys
 import time
+from pathlib import Path
 
 from . import FORMATS, PackportError, __version__, accelerated, extract, pack
 from . import open as open_archive
 from ._accel import mismatch
 
 _UNITS = {"": 1, "K": 1 << 10, "M": 1 << 20, "G": 1 << 30, "T": 1 << 40}
+_EXTRACT_REPORT_LIMIT = 20
 
 
 def _print_line(text: str, stream=None) -> None:
@@ -89,10 +91,33 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.extract:
             src, dest = args.extract
-            skipped: list[str] = []
-            written = extract(src, dest, max_size=getattr(args, "max_size", "free"), on_skip=skipped.append, encoding=args.encoding)
+            skipped = renamed = 0
+            details: list[str] = []
+            root = Path(dest).resolve()
+
+            def on_skip(name: str) -> None:
+                nonlocal skipped
+                skipped += 1
+                if skipped <= _EXTRACT_REPORT_LIMIT:
+                    details.append(f"Left out: {name!r}")
+
+            def on_rename(name: str, path: Path) -> None:
+                nonlocal renamed
+                renamed += 1
+                if renamed <= _EXTRACT_REPORT_LIMIT:
+                    details.append(f"Renamed: {name!r} -> {path.relative_to(root).as_posix()!r}")
+
+            # Keep only a bounded sample. repr() keeps each name on one line, including control characters.
+            written = extract(src, dest, max_size=getattr(args, "max_size", "free"), on_skip=on_skip,
+                              on_rename=on_rename, encoding=args.encoding)
             _print_line(f"{dest}: {len(written):,} files and folders in {time.perf_counter() - start:.2f}s"
-                  + (f", {len(skipped):,} left out" if skipped else ""))
+                  + (f", {skipped:,} left out" if skipped else ""))
+            for line in details:
+                _print_line(line, sys.stderr)
+            if skipped > _EXTRACT_REPORT_LIMIT:
+                _print_line(f"... and {skipped - _EXTRACT_REPORT_LIMIT:,} more left out", sys.stderr)
+            if renamed > _EXTRACT_REPORT_LIMIT:
+                _print_line(f"... and {renamed - _EXTRACT_REPORT_LIMIT:,} more renamed", sys.stderr)
             return 0
         if len(args.paths) < 2:
             ap.error("give at least one file or folder and the archive to write (or --list, --extract)")

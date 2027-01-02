@@ -11,6 +11,7 @@ Newest first. Each entry is dated by when it landed.
 
 ### Fixed
 
+- `packport --extract` names members left out or renamed on stderr, with bounded details and counts for the rest.
 - The command line refuses actions that contradict each other and options the chosen action doesn't use, instead of ignoring them. Contributed by [@Ankitkumar1141](https://github.com/Ankitkumar1141) in [#28](https://github.com/crisptech/packport/pull/28).
 - `packport pages pages/book.cbr` leaves the archive it wrote last time out of the new one, also when it is there under another name. An archive named as an input of its own is still refused. Contributed by [@Anshieee](https://github.com/Anshieee) in [#21](https://github.com/crisptech/packport/pull/21).
 - `packport --list` no longer stops with a traceback on member names the console's code page can't show. Names and paths are written as UTF-8. Contributed by [@haseemajaz](https://github.com/haseemajaz) in [#11](https://github.com/crisptech/packport/pull/11).
